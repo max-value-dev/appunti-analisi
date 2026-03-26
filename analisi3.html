@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analisi Interattiva</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-main: #ffffff;
+    --bg-panel: #f9fafb;
+    --bg-card: #ffffff;
+    --text-main: #374151;
+    --text-heading: #111827;
+    --text-muted: #6b7280;
+    --border: #e5e7eb;
+    
+    --c-primary: #2563eb;   
+    --c-success: #059669;   
+    --c-danger: #dc2626;    
+    --c-warning: #d97706;   
+    --c-purple: #7c3aed;    
+    --c-note: #fef08a;      
+    
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    line-height: 1.6;
+    display: flex;
+    overflow-x: hidden;
+  }
+
+  /* ── SIDEBAR MAPPA SVG ── */
+  .map-sidebar {
+    width: 240px;
+    height: 100vh;
+    position: fixed;
+    left: 0; top: 0;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    padding: 2rem 1rem;
+    overflow-y: auto;
+    z-index: 100;
+  }
+
+  .map-sidebar h1 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 2rem;
+    text-align: center;
+    color: var(--c-primary);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+    .nav-node {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.8rem;
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: all 0.3s;
+    position: relative;
+    border-left: none;
+    margin-bottom: 0;
+  }
+  
+  .nav-node::before {
+    content: '';
+    position: absolute;
+    left: 1.2rem;
+    top: -1.5rem;
+    bottom: 50%;
+    width: 2px;
+    background: var(--border);
+    z-index: -1;
+  }
+  .nav-node:first-child::before { display: none; }
+
+  .nav-node .circle {
+    width: 12px; height: 12px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    z-index: 1;
+    transition: all 0.3s;
+  }
+
+  .nav-node:hover, .nav-node.active {
+    color: var(--text-heading);
+    background: rgba(59, 130, 246, 0.1);
+  }
+  .nav-node:hover .circle, .nav-node.active .circle {
+    border-color: var(--c-primary);
+    background: var(--c-primary);
+    box-shadow: 0 0 10px var(--c-primary);
+  }
+
+  /* ── MAIN LAYOUT (SPLIT SCREEN) ── */
+  .main-container {
+    margin-left: 240px;
+    width: calc(100% - 240px);
+  }
+
+  .section {
+    display: flex;
+    min-height: 100vh;
+    border-bottom: 1px dashed var(--border);
+    position: relative;
+  }
+
+  .text-pane {
+    width: 50%;
+    padding: 4rem 3rem 10rem 3rem;
+    position: relative;
+  }
+
+  .visual-pane {
+    width: 50%;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  /* ── TIPOGRAFIA E BLOCCHI TEORIA ── */
+  h2 { font-size: 2.5rem; margin-bottom: 1rem; color: var(--text-heading); line-height: 1.1; }
+  h3 { font-size: 1.5rem; margin: 2.5rem 0 1rem; color: var(--c-primary); }
+  p { margin-bottom: 1.2rem; font-size: 1.05rem; }
+  ul { padding-left: 1.5rem; margin-bottom: 1.2rem; }
+  li { margin-bottom: 0.5rem; }
+  
+  .formula {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-card); color: var(--text-heading); border: 1px solid var(--border);
+    padding: 1.2rem;
+    border-radius: 8px;
+    border-left: 4px solid var(--c-purple);
+    margin: 1.5rem 0;
+    font-size: 1.1rem;
+    box-shadow: inset 0 0 20px rgba(139, 92, 246, 0.1);
+  }
+
+  .highlighted { border-color: var(--c-warning); color: var(--c-warning); }
+
+  /* ── SVG ANNOTATIONS & CONNECTORS ── */
+  .svg-arrow {
+    position: absolute;
+    width: 100px;
+    height: 100px;
+    pointer-events: none;
+    z-index: 10;
+  }
+  
+  .svg-arrow path {
+    fill: none;
+    stroke: var(--c-warning);
+    stroke-width: 2;
+    stroke-dasharray: 4;
+    animation: dash 20s linear infinite;
+  }
+  
+  @keyframes dash {
+    to { stroke-dashoffset: -1000; }
+  }
+
+  /* ── NOTE FLUTTUANTI (A SCHERMO) ── */
+  .sticky-note {
+    position: absolute;
+    background: var(--c-note);
+    color: #000;
+    padding: 1rem 1.2rem;
+    font-family: 'Caveat', cursive;
+    font-size: 1.3rem;
+    line-height: 1.2;
+    border-radius: 2px 10px 10px 10px;
+    box-shadow: 4px 4px 15px rgba(0,0,0,0.3);
+    width: 220px;
+    transform: rotate(-2deg);
+    z-index: 20;
+    border-top: 10px solid rgba(0,0,0,0.1);
+    transition: transform 0.2s;
+  }
+  .sticky-note:hover { transform: scale(1.05) rotate(0deg); z-index: 30; }
+
+  /* Posizionamenti specifici per le note */
+  .note-1 { top: 15%; right: -20px; transform: rotate(3deg); }
+  .note-2 { top: 40%; left: -30px; transform: rotate(-4deg); }
+  .note-3 { top: 70%; right: -10px; background: #bbf7d0; } /* Verde pallido */
+
+  /* ── BLOCCHI DEFINIZIONE / TEOREMA ── */
+  .block {
+    background: var(--bg-card);
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin: 2rem 0;
+    position: relative;
+    border: 1px solid var(--border);
+  }
+  .block-label {
+    position: absolute;
+    top: -12px; left: 15px;
+    background: var(--bg-main);
+    padding: 0 10px;
+    font-size: 0.8rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .def .block-label { color: var(--c-primary); }
+  .thm .block-label { color: var(--c-danger); }
+
+  /* ── GRAFICI E CONTROLLI ── */
+  .graph-container {
+    width: 100%;
+    max-width: 600px;
+    background: var(--bg-card); color: var(--text-heading); border: 1px solid var(--border);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    padding: 1rem;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    position: relative;
+  }
+  
+  /* CRITICO: Fix scaling dei canvas per non deformare i disegni */
+  canvas { 
+    max-width: 100%; 
+    height: auto !important; 
+    display: block; 
+    border-radius: 6px; 
+    margin: 0 auto;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: center;
+    margin-top: 1.5rem;
+    width: 100%;
+    max-width: 600px;
+    background: var(--bg-card);
+    padding: 1rem;
+    border-radius: 12px;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 120px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--c-primary);
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+  }
+
+  button {
+    background: var(--bg-main);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  button:hover, button.active {
+    background: var(--c-primary);
+    border-color: var(--c-primary);
+  }
+
+  /* Responsive */
+  @media(max-width: 1024px) {
+    .section { flex-direction: column; }
+    .text-pane, .visual-pane { width: 100%; }
+    .visual-pane { height: auto; position: relative; padding: 4rem 1rem; border-left: none; border-top: 1px solid var(--border); }
+    .sticky-note { display: none; } /* Nascondi su mobile per non coprire il testo */
+  }
+  @media(max-width: 768px) {
+    .map-sidebar { display: none; }
+    .main-container { margin-left: 0; width: 100%; }
+  }
+  /* ── BOTTONE DIMOSTRAZIONE ── */
+.btn-proof {
+  background: rgba(139, 92, 246, 0.1); border-color: var(--c-purple); color: var(--c-purple);
+  width: 100%; justify-content: center; margin-top: 1rem; font-size: 1.05rem;
+}
+.btn-proof:hover { background: var(--c-purple); color: #fff; }
+
+/* ── MODALE DIMOSTRAZIONE (FULLSCREEN) ── */
+.proof-modal {
+  position: fixed; inset: 0; background: var(--bg-main); z-index: 9999;
+  display: flex; flex-direction: column; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+}
+.proof-modal.open { opacity: 1; pointer-events: all; }
+
+.proof-header {
+  padding: 1.5rem 2rem; border-bottom: 1px solid var(--border); background: var(--bg-panel);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.proof-header h2 { margin: 0; font-size: 1.8rem; color: var(--c-purple); }
+
+.proof-body { display: flex; flex: 1; overflow: hidden; }
+.proof-steps { width: 40%; padding: 2rem; overflow-y: auto; border-right: 1px solid var(--border); }
+.proof-visual { width: 60%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg-panel); position: relative; }
+
+.step-card {
+  padding: 1.5rem; background: var(--bg-card); border: 2px solid transparent;
+  border-radius: 8px; margin-bottom: 1rem; cursor: pointer; opacity: 0.6; transition: all 0.3s;
+}
+.step-card h4 { color: var(--text-main); margin-bottom: 0.5rem; font-size: 1.2rem; }
+.step-card.active { opacity: 1; border-color: var(--c-purple); box-shadow: 0 0 20px rgba(139, 92, 246, 0.15); }
+.step-card:hover:not(.active) { opacity: 0.8; border-color: var(--border); }
+</style>
+</head>
+<body>
+
+<aside class="map-sidebar">
+  <h1>Appunti<br><span style="color:#fff; font-size:0.8rem">Analisi Matematica</span></h1>
+  <nav>
+    <a href="#derivata" class="nav-node active"><div class="circle"></div> 1. Derivata</a>
+    <a href="#cinematica" class="nav-node"><div class="circle"></div> 2. Cinematica</a>
+    <a href="#primitive" class="nav-node"><div class="circle"></div> 3. Primitive</a>
+    <a href="#intorni" class="nav-node"><div class="circle"></div> 4. Intorni & Limiti</a>
+    <a href="#teoremi-limiti" class="nav-node"><div class="circle"></div> 5. Teoremi Limiti</a>
+    <a href="#continuita" class="nav-node"><div class="circle"></div> 6. Continuità</a>
+    <a href="#derivabilita" class="nav-node"><div class="circle"></div> 7. Derivabilità</a>
+    <a href="#lagrange" class="nav-node"><div class="circle"></div> 8. Lagrange</a>
+    <a href="#convessita" class="nav-node"><div class="circle"></div> 9. Convessità</a>
+  </nav>
+</aside>
+
+<main class="main-container">
+
+<section id="derivata" class="section">
+  <div class="text-pane">
+    <h2>1. La Derivata</h2>
+    <p>Come calcoliamo la <strong>velocità esatta</strong> (il tasso di variazione istantaneo) con cui cresce una funzione in un punto?</p>
+    
+    <div class="sticky-note note-1">
+      💡 Pensa al tachimetro dell'auto: non ti dà la velocità media del viaggio, ma quella in quell'esatto millisecondo!
+    </div>
+
+    <p>L'idea geniale: prendiamo due punti sul grafico, tracciamo la retta che li unisce (secante) e calcoliamo la sua pendenza (quoziente di Newton). Poi, facciamo <em>scivolare</em> il secondo punto verso il primo.</p>
+
+    <svg class="svg-arrow" style="top: 250px; left: -20px;" viewBox="0 0 100 100">
+      <path d="M 10,10 Q 50,10 90,90" />
+      <polygon points="90,90 80,85 85,75" fill="#f59e0b" />
+    </svg>
+
+    <div class="block def">
+      <div class="block-label">Definizione</div>
+      La derivata di f in x₀ è il limite del rapporto incrementale per l'incremento Δx che tende a zero:
+      <div class="formula highlighted">
+        f'(x₀) = lim<sub>Δx→0</sub> [f(x₀ + Δx) − f(x₀)] / Δx
+      </div>
+    </div>
+
+    <p>Man mano che <strong>Δx → 0</strong>, la retta secante si trasforma nella <strong>retta tangente</strong> al grafico. La derivata è esattamente la pendenza di questa retta.</p>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container">
+      <canvas id="g-derivata" width="560" height="300"></canvas>
+    </div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <span>Δx = <span id="dx-val" style="color:var(--c-warning)">1.00</span></span>
+        <input type="range" id="dx-slider" min="1" max="200" value="100">
+      </div>
+      <button id="dx-anim">▶ Anima Δx</button>
+    </div>
+  </div>
+</section>
+
+<section id="cinematica" class="section">
+  <div class="text-pane">
+    <h2>2. Cinematica del Punto</h2>
+    <p>La fisica è l'applicazione più naturale della derivata. Se conosciamo la posizione <strong>s(t)</strong> di un oggetto nel tempo, la sua derivata è la velocità.</p>
+
+    <div class="block def">
+      <div class="block-label">Regola d'oro</div>
+      <ul>
+        <li><span style="color:var(--c-primary)">Posizione s(t)</span></li>
+        <li><span style="color:var(--c-success)">Velocità v(t) = s'(t)</span></li>
+      </ul>
+    </div>
+
+    <div class="sticky-note note-2">
+      Attento! 🚨<br>Se v(t) = 0, l'oggetto è fermo in quell'istante (potrebbe essere un cambio di direzione, cioè un massimo/minimo di s(t)!)
+    </div>
+
+    <p><strong>Come leggere s(t) guardando v(t)?</strong><br>
+    Dove la velocità è positiva (grafico verde sopra lo zero), la posizione cresce. Dove la velocità è negativa, la posizione decresce tornando indietro.</p>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container">
+      <canvas id="g-cinematica" width="560" height="300"></canvas>
+    </div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <span>t = <span id="t-val" style="color:var(--c-primary)">0.00</span></span>
+        <input type="range" id="t-slider" min="0" max="300" value="0">
+      </div>
+      <button id="t-anim">▶ Play</button>
+    </div>
+  </div>
+</section>
+
+<section id="primitive" class="section">
+  <div class="text-pane">
+    <h2>3. Primitive</h2>
+    <p>E se facessimo il contrario? Conosciamo la velocità (la derivata) e vogliamo trovare la posizione originaria.</p>
+
+    <div class="block def">
+      <div class="block-label">Primitiva</div>
+      F è una primitiva di f se <strong>F'(x) = f(x)</strong>.
+    </div>
+
+    <div class="sticky-note note-3">
+      Il problema del + C:<br>Ci sono infinite primitive! Sono tutte "parallele" spostate verticalmente.
+    </div>
+
+    <div class="block thm">
+      <div class="block-label">Teorema</div>
+      Tutte le primitive di una funzione differiscono solo per una costante additiva <em>c</em>.
+      <div class="formula">F(x) = ∫ f(x) dx + c</div>
+    </div>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container">
+      <canvas id="g-primitive" width="560" height="300"></canvas>
+    </div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <span>Costante C = <span id="c-val" style="color:var(--c-success)">0.00</span></span>
+        <input type="range" id="c-slider" min="-100" max="100" value="0">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="intorni" class="section">
+  <div class="text-pane">
+    <h2>4. Intorni e Limiti (ε-δ)</h2>
+    <p>Per formalizzare l'idea di "avvicinarsi", usiamo gli <strong>Intorni</strong>: fette di spazio attorno a un punto.</p>
+
+    <div class="sticky-note note-1" style="transform: rotate(5deg);">
+      Epsilon (ε) è la tolleranza sulle Y.<br>Delta (δ) è lo scarto permesso sulle X.
+    </div>
+
+    <div class="block def">
+      <div class="block-label">Definizione Formale</div>
+      <div class="formula highlighted">lim<sub>x→c</sub> f(x) = ℓ</div>
+      Significa che per ogni fascia di errore (ε) attorno al limite ℓ, riesco a trovare una fascia (δ) attorno a c tale che la funzione ci finisca dentro.
+    </div>
+
+    <p><strong>Cosa fondamentale:</strong> Il limite se ne frega di cosa succede ESATTAMENTE in x=c. Guarda solo cosa succede <em>attorno</em> a c.</p>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container">
+      <canvas id="g-limite" width="560" height="300"></canvas>
+    </div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <span>Fascia Y (ε) = <span id="eps-val">0.40</span></span>
+        <input type="range" id="eps-slider" min="10" max="90" value="40">
+      </div>
+      <div class="ctrl-group">
+        <span>Fascia X (δ) = <span id="del-val">0.40</span></span>
+        <input type="range" id="del-slider" min="10" max="90" value="40">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="teoremi-limiti" class="section">
+  <div class="text-pane">
+    <h2>5. Teoremi sui Limiti e Asintoti</h2>
+    
+    <div class="block thm">
+      <div class="block-label">Teorema dei Carabinieri</div>
+      Se una funzione g(x) è incastrata (schiacciata) tra due funzioni f(x) e h(x) che vanno allo stesso limite ℓ, allora anche g(x) è costretta ad andare a ℓ.
+    </div>
+
+    <h3>Asintoti</h3>
+    <p>Se il limite per x→c è infinito (±∞), la retta x=c è un <strong>asintoto verticale</strong> (es. 1/x vicino a 0).<br>
+    Se il limite per x→∞ è un numero finito ℓ, la retta y=ℓ è un <strong>asintoto orizzontale</strong>.</p>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container" style="margin-bottom: 2rem;">
+      <div style="position:absolute; top:-15px; left:10px; background:#1f2937; padding:2px 10px; font-size:0.8rem; border-radius:4px; border:1px solid #374151">Carabinieri: sin(x)/x</div>
+      <canvas id="g-carabinieri" width="560" height="150"></canvas>
+    </div>
+    
+    <div class="graph-container">
+      <div style="position:absolute; top:-15px; left:10px; background:#1f2937; padding:2px 10px; font-size:0.8rem; border-radius:4px; border:1px solid #374151">Esplora Asintoti</div>
+      <canvas id="g-asintoti" width="560" height="150"></canvas>
+    </div>
+    <div class="controls">
+      <button class="active" id="fn-1x" onclick="setAsintotoFn('1/x',this)">1/x (Verticale)</button>
+      <button id="fn-arctan" onclick="setAsintotoFn('arctan',this)">arctan (Orizz.)</button>
+    </div>
+  </div>
+</section>
+
+<section id="continuita" class="section">
+  <div class="text-pane">
+    <h2>6. Continuità</h2>
+    <p>Intuitivamente: posso disegnare il grafico senza mai staccare la penna dal foglio.</p>
+
+    <div class="block def">
+      <div class="block-label">Continuità in c</div>
+      <div class="formula">lim<sub>x→c</sub> f(x) = f(c)</div>
+      Il limite (dove la funzione "sembra" andare) coincide con il valore reale della funzione in quel punto.
+    </div>
+
+    <div class="sticky-note note-2">
+      Se f(c) non esiste, o il limite non esiste, o non coincidono... abbiamo una discontinuità (salto, asintoto, o "buco" rimovibile).
+    </div>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container">
+      <canvas id="g-continuita" width="560" height="300"></canvas>
+    </div>
+    <div class="controls">
+      <button class="active" id="btn-salto" onclick="setContinuitaMode('salto',this)">Salto</button>
+      <button onclick="setContinuitaMode('continua',this)">Continua</button>
+      <button onclick="setContinuitaMode('rimovibile',this)">Rimovibile ("Buco")</button>
+    </div>
+  </div>
+</section>
+
+<section id="derivabilita" class="section">
+  <div class="text-pane">
+    <h2>7. Derivabilità</h2>
+    
+    <div class="block thm">
+      <div class="block-label">Regola base</div>
+      <div class="formula">Derivabile ⟹ Continua</div>
+      (Ma non è vero il contrario!)
+    </div>
+
+    <p>Ci sono funzioni continue (senza interruzioni) ma <strong>non derivabili</strong> in alcuni punti. Quando succede?<br>
+    1. <strong>Punti Angolosi:</strong> Il grafico fa una "punta" (es. valore assoluto |x|). La pendenza da destra è diversa da quella da sinistra.<br>
+    2. <strong>Tangente Verticale:</strong> Il grafico diventa improvvisamente dritto in verticale (la derivata schizza a infinito).</p>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container">
+      <canvas id="g-derivabilita" width="560" height="300"></canvas>
+    </div>
+    <div class="controls">
+      <button class="active" id="btn-abs" onclick="setDerivMode('abs',this)">|x| (Angolo)</button>
+      <button onclick="setDerivMode('cbrt',this)">³√x (Tang. Verticale)</button>
+      <button onclick="setDerivMode('smooth',this)">x² (Liscia/Derivabile)</button>
+    </div>
+  </div>
+</section>
+
+<section id="lagrange" class="section">
+  <div class="text-pane">
+    <h2>8. Teorema di Lagrange</h2>
+    <p>Se fai un viaggio in auto e la tua velocità media è 100 km/h, ci deve essere stato per forza almeno un istante esatto in cui il tuo tachimetro segnava <em>esattamente</em> 100 km/h.</p>
+
+    <div class="block thm">
+      <div class="block-label">Teorema del Valor Medio</div>
+      Esiste almeno un punto c in (a,b) dove la derivata (tangente) è parallela alla retta che unisce gli estremi (corda).
+      <div class="formula">f'(c) = [f(b) − f(a)] / (b − a)</div>
+        <button class="btn-proof" onclick="openProofModal()">Mostra Dimostrazione Passo-Passo 🔍</button>
+    </div>
+    
+    <div class="sticky-note note-1" style="background:#fca5a5; transform:rotate(-2deg);">
+      Da questo teorema derivano le regole della monotonia!<br>
+      f'(x) > 0 → f cresce
+    </div>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container">
+      <canvas id="g-lagrange" width="560" height="300"></canvas>
+    </div>
+    <div class="controls">
+      <div class="ctrl-group"><span>a = <span id="la-val">0.2</span></span> <input type="range" id="la-slider" min="5" max="90" value="20"></div>
+      <div class="ctrl-group"><span>b = <span id="lb-val">3.1</span></span> <input type="range" id="lb-slider" min="110" max="195" value="155"></div>
+    </div>
+  </div>
+</section>
+
+<section id="convessita" class="section">
+  <div class="text-pane">
+    <h2>9. Convessità (Derivata Seconda)</h2>
+    <p>La derivata prima f' ci dice se la funzione sale o scende. La <strong>derivata seconda f''</strong> ci dice come "curva".</p>
+
+    <ul>
+      <li><strong>Convessa (f'' > 0):</strong> La curva è a forma di "U". In fisica, l'accelerazione è positiva.</li>
+      <li><strong>Concava (f'' < 0):</strong> La curva è a "campana" ∩. L'accelerazione è negativa.</li>
+      <li><strong>Flesso (f'' = 0):</strong> Il punto in cui la curva cambia la sua natura (da concava a convessa o viceversa).</li>
+    </ul>
+
+    <div class="block def">
+      <div class="block-label">Visualmente</div>
+      Una funzione è convessa se il suo grafico sta sempre <strong>sotto</strong> le corde che uniscono due suoi punti.
+    </div>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container">
+      <canvas id="g-convessita" width="560" height="300"></canvas>
+    </div>
+    <div class="controls">
+      <button class="active" id="btn-convex" onclick="setConvMode('convex',this)">Convessa (U)</button>
+      <button onclick="setConvMode('concave',this)">Concava (∩)</button>
+      <button onclick="setConvMode('cubic',this)">Flesso (~)</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div id="proof-modal" class="proof-modal">
+  <div class="proof-header">
+    <h2>Dimostrazione: Teorema di Lagrange</h2>
+    <button onclick="closeProofModal()" style="border-color: var(--text-muted); background: transparent; color: var(--text-main);">✖ Torna agli appunti</button>
+  </div>
+  <div class="proof-body">
+    <div class="proof-steps" id="proof-steps-container">
+      </div>
+    <div class="proof-visual">
+      <div class="graph-container" style="max-width: 800px; padding: 2rem;">
+        <canvas id="g-proof" width="700" height="400"></canvas>
+      </div>
+      <p id="proof-caption" style="margin-top: 1.5rem; font-family: 'JetBrains Mono', monospace; color: var(--c-warning);"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+
+});
+
+window.addEventListener('scroll', () => {
+  // Clear the timeout throughout the scroll
+  clearTimeout(scrollTimeout);
+  
+  // Set a timeout to release the click-lock 100ms after scrolling completely stops
+  scrollTimeout = setTimeout(() => {
+    isClickScrolling = false;
+  }, 100);
+
+  // If we are currently scrolling via click, bypass the spy math
+  if (isClickScrolling) return;
+
+  // SPY MATH
+  let current = '';
+  // Find the section closest to the top third of the viewport
+  let minDistance = Infinity;
+  
+  sections.forEach(sec => {
+    const rect = sec.getBoundingClientRect();
+    // If the section is above the bottom of the viewport
+    if (rect.top <= window.innerHeight - 100) {
+      // Find distance from a "focal point" (e.g. 150px from top)
+      const distance = Math.abs(rect.top - 150);
+      if (distance < minDistance) {
+        minDistance = distance;
+        current = sec.getAttribute('id');
+      }
+    }
+  });
+
+  // Override: if user hits the absolute bottom of the page, forcefully select the last section
+  if ((window.innerHeight + Math.round(window.scrollY)) >= document.documentElement.scrollHeight - 10) {
+    if (sections.length > 0) {
+      current = sections[sections.length - 1].getAttribute('id');
+    }
+  }
+
+  // Override: if user hits absolute top, forcefully select the first section
+  if (window.scrollY <= 10 && sections.length > 0) {
+    current = sections[0].getAttribute('id');
+  }
+
+  if (current) {
+    navLinks.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href').includes(current)) {
+        link.classList.add('active');
+      }
+    });
+  }
+});
+
+});
+
+window.addEventListener('scroll', () => {
+  if (isClickScrolling) return;
+  
+  let current = '';
+  sections.forEach(sec => {
+    const rect = sec.getBoundingClientRect();
+    if (rect.top <= window.innerHeight / 2.5) { // trigger when section reaches top 40% of viewport
+      current = sec.getAttribute('id');
+    }
+  });
+  
+  // if scrolled to the absolute bottom, highlight the last element
+  if ((window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight - 10) {
+    if (sections.length > 0) {
+      current = sections[sections.length - 1].getAttribute('id');
+    }
+  }
+
+  if (current) {
+    navLinks.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href').includes(current)) {
+        link.classList.add('active');
+      }
+    });
+  }
+});
+  
+  // if scrolled to the absolute bottom, highlight the last element
+  if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 50) {
+    if (sections.length > 0) {
+      current = sections[sections.length - 1].getAttribute('id');
+    }
+  }
+
+  navLinks.forEach(link => {
+    link.classList.remove('active');
+    if (current && link.getAttribute('href').includes(current)) {
+      link.classList.add('active');
+    }
+  });
+});
+  navLinks.forEach(link => {
+    link.classList.remove('active');
+    if (link.getAttribute('href').includes(current)) {
+      link.classList.add('active');
+    }
+  });
+});
+
+// ── ENGINE CANVAS (Corretto e Robusto) ──
+const BG    = '#ffffff';
+const AXIS  = '#94a3b8';
+const GRID  = '#e2e8f0';
+const C_BLU = '#3b82f6';
+const C_GRN = '#10b981';
+const C_RED = '#ef4444';
+const C_YLW = '#f59e0b';
+const C_PUR = '#8b5cf6';
+const MUTED = '#9ca3af';
+
+function setup(id, w, h) {
+  const c = document.getElementById(id);
+  if(!c) return null;
+  
+  const dpr = window.devicePixelRatio || 1;
+  c.width = w * dpr; 
+  c.height = h * dpr; 
+  c.style.width = w + 'px'; 
+  c.style.height = h + 'px';
+  
+  const ctx = c.getContext('2d'); 
+  ctx.scale(dpr, dpr);
+  return { ctx, w, h };
+}
+
+function clear(ctx, w, h) { 
+  ctx.fillStyle = BG; 
+  ctx.fillRect(0,0,w,h); 
+}
+
+function drawAxes(ctx, ox, oy, w, h, xS, yS) {
+  ctx.strokeStyle = GRID; ctx.lineWidth = 1;
+  for(let x = ox % xS; x < w; x += xS) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+  for(let y = oy % yS; y < h; y += yS) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+  
+  ctx.strokeStyle = AXIS; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0,oy); ctx.lineTo(w,oy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ox,0); ctx.lineTo(ox,h); ctx.stroke();
+}
+
+function plot(ctx, fn, ox, oy, xS, yS, col, w, lw=3) {
+  ctx.strokeStyle = col; 
+  ctx.lineWidth = lw; 
+  ctx.beginPath(); 
+  let first = true;
+  
+  // Usiamo passi di 0.5 per curve più morbide
+  for(let px=0; px<=w; px+=0.5) {
+    let x = (px-ox)/xS;
+    let y = fn(x); 
+    
+    // Saltiamo il punto se la funzione non è definita o è infinito (es. asintoti verticali)
+    if(!isFinite(y) || isNaN(y)){ first=true; continue; }
+    
+    let py = oy - y*yS; 
+    
+    // Evitiamo coordinate che fanno impazzire il canvas
+    if(Math.abs(py) > 5000) { first=true; continue; }
+    
+    first ? ctx.moveTo(px,py) : ctx.lineTo(px,py); 
+    first = false;
+  }
+  ctx.stroke();
+}
+
+function dot(ctx, x, y, col) { 
+  ctx.fillStyle=col; 
+  ctx.beginPath(); 
+  ctx.arc(x,y,6,0,Math.PI*2); 
+  ctx.fill(); 
+}
+
+function hollowDot(ctx, x, y, col) {
+  ctx.fillStyle = BG;
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); 
+  ctx.arc(x,y,6,0,Math.PI*2); 
+  ctx.fill();
+  ctx.stroke();
+}
+
+
+// 1. DERIVATA
+(function(){
+  const g=setup('g-derivata',560,300); if(!g)return;
+  const {ctx,w,h}=g, ox=160, oy=200, xS=80, yS=80, x0=0.5, f=x=>x*x, fp=x=>2*x;
+  let dx=1, anim=null, dir=-1;
+  
+  function draw(){
+    clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS);
+    plot(ctx,f,ox,oy,xS,yS,C_BLU,w);
+    
+    let m=fp(x0); 
+    plot(ctx, x=>f(x0)+m*(x-x0), ox,oy,xS,yS,C_YLW,w,2); // Tangente
+    
+    let x1=x0+dx, y0=f(x0), y1=f(x1), ms=(y1-y0)/dx;
+    ctx.strokeStyle=C_GRN; ctx.lineWidth=2; ctx.setLineDash([5,5]);
+    ctx.beginPath(); 
+    ctx.moveTo(ox+(x0-1)*xS, oy-(y0-1*ms)*yS); 
+    ctx.lineTo(ox+(x1+1)*xS, oy-(y0+(x1+1-x0)*ms)*yS); 
+    ctx.stroke(); ctx.setLineDash([]); // Secante
+    
+    dot(ctx,ox+x0*xS,oy-y0*yS,C_BLU); 
+    dot(ctx,ox+x1*xS,oy-y1*yS,C_GRN);
+    
+    // Linee tratteggiate indicatrici
+    ctx.strokeStyle=C_RED; ctx.lineWidth=2; ctx.beginPath(); 
+    ctx.moveTo(ox+x0*xS,oy-y0*yS); 
+    ctx.lineTo(ox+x1*xS,oy-y0*yS); 
+    ctx.lineTo(ox+x1*xS,oy-y1*yS); 
+    ctx.stroke();
+  }
+  draw();
+  
+  const sld=document.getElementById('dx-slider'), val=document.getElementById('dx-val'), btn=document.getElementById('dx-anim');
+  sld.oninput=()=>{ dx=sld.value/100; val.innerText=dx.toFixed(2); draw(); };
+  btn.onclick=()=>{
+    if(anim){cancelAnimationFrame(anim); anim=null; btn.innerText='▶ Anima Δx'; return;}
+    btn.innerText='⏸ Pausa';
+    function step(){
+      let v=parseFloat(sld.value)+dir*2; if(v<=1){v=1;dir=1;} if(v>=200){v=200;dir=-1;}
+      sld.value=v; dx=v/100; val.innerText=dx.toFixed(2); draw(); anim=requestAnimationFrame(step);
+    }
+    anim=requestAnimationFrame(step);
+  };
+})();
+
+// 2. CINEMATICA
+(function(){
+  const g=setup('g-cinematica',560,300); if(!g)return;
+  const {ctx,w,h}=g, ox=50, oy=180, xS=100, yS=60, s=t=>0.5*Math.sin(t*1.2)+0.8*t-0.15*t*t+0.3, v=t=>0.5*1.2*Math.cos(t*1.2)+0.8-0.3*t;
+  let tV=0, anim=null;
+  
+  function draw(tN){
+    let T=tN/300*4; clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS);
+    plot(ctx,s,ox,oy,xS,yS,C_BLU,w); 
+    plot(ctx,v,ox,oy,xS,yS,C_GRN,w);
+    
+    let st=s(T), vt=v(T);
+    dot(ctx, ox+T*xS, oy-st*yS, C_BLU); 
+    dot(ctx, ox+T*xS, oy-vt*yS, C_GRN);
+    
+    // Linea retta per movimento
+    ctx.strokeStyle=AXIS; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(50,260); ctx.lineTo(500,260); ctx.stroke();
+    dot(ctx, 150+st*80, 260, C_YLW);
+    
+    // Vettore velocità sulla linea retta
+    ctx.strokeStyle=C_GRN; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(150+st*80, 260); ctx.lineTo(150+st*80+vt*40, 260); ctx.stroke();
+    
+    // Testo
+    ctx.fillStyle='#fff'; ctx.font='12px sans-serif'; 
+    ctx.fillText('s(t)',10,oy-20); 
+    ctx.fillText('v(t)',10,oy+30);
+  }
+  draw(0);
+  
+  const sld=document.getElementById('t-slider'), val=document.getElementById('t-val'), btn=document.getElementById('t-anim');
+  sld.oninput=()=>{ tV=parseInt(sld.value); val.innerText=(tV/300*4).toFixed(2); draw(tV); };
+  btn.onclick=()=>{
+    if(anim){cancelAnimationFrame(anim);anim=null;btn.innerText='▶ Play';return;} btn.innerText='⏸ Pausa';
+    function step(){ tV=(tV+1)%301; sld.value=tV; val.innerText=(tV/300*4).toFixed(2); draw(tV); anim=requestAnimationFrame(step); }
+    anim=requestAnimationFrame(step);
+  };
+})();
+
+// 3. PRIMITIVE
+(function(){
+  const g=setup('g-primitive',560,300); if(!g)return;
+  const {ctx,w,h}=g, ox=280, oy=150, xS=70, yS=70;
+  
+  function draw(c){
+    clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS);
+    [-1, 0.5, 1.5].forEach(v => plot(ctx,x=>x*x+v,ox,oy,xS,yS,'#374151',w,2)); // Primitive "fantasma"
+    plot(ctx,x=>x*x+c,ox,oy,xS,yS,C_BLU,w,3); // Primitiva attuale
+    plot(ctx,x=>2*x,ox,oy,xS,yS,C_GRN,w,2);   // Derivata base
+  }
+  draw(0);
+  
+  const sld=document.getElementById('c-slider'), val=document.getElementById('c-val');
+  sld.oninput=()=>{ let v=sld.value/100; val.innerText=v.toFixed(2); draw(v); };
+})();
+
+// 4. LIMITI
+(function(){
+  const g=setup('g-limite',560,300); if(!g)return;
+  const {ctx,w,h}=g, ox=200, oy=180, xS=100, yS=100, c0=0.8, L=1.2, fn=x=>x<c0?0.5*x+0.8:0.5*x+0.9;
+  
+  function draw(ep,dl){
+    clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS);
+    
+    // Fascia Epsilon (Y)
+    ctx.fillStyle='rgba(59,130,246,0.15)'; ctx.fillRect(0, oy-(L+ep)*yS, w, 2*ep*yS);
+    // Fascia Delta (X)
+    ctx.fillStyle='rgba(239,68,68,0.15)'; ctx.fillRect(ox+(c0-dl)*xS, 0, 2*dl*xS, h);
+    
+    plot(ctx,fn,ox,oy,xS,yS,C_PUR,w);
+    hollowDot(ctx, ox+c0*xS, oy-L*yS, C_PUR);
+  }
+  draw(0.4,0.4);
+  
+  const se=document.getElementById('eps-slider'), sd=document.getElementById('del-slider'), ve=document.getElementById('eps-val'), vd=document.getElementById('del-val');
+  function upd(){ let e=se.value/100, d=sd.value/100; ve.innerText=e.toFixed(2); vd.innerText=d.toFixed(2); draw(e,d); }
+  se.oninput=upd; sd.oninput=upd;
+})();
+
+// 5. ASINTOTI & CARABINIERI
+window.setAsintotoFn = function(m, btn) {
+  // Gestione pulsanti attiva
+  const buttons = btn.parentElement.querySelectorAll('button');
+  buttons.forEach(b => b.classList.remove('active')); 
+  btn.classList.add('active');
+  
+  const g=setup('g-asintoti',560,150); if(!g)return;
+  const {ctx,w,h}=g, ox=280, oy=75, xS=50, yS=40; clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS);
+  
+  if(m==='1/x'){ 
+    plot(ctx,x=>x>0.05?1/x:NaN,ox,oy,xS,yS,C_BLU,w); 
+    plot(ctx,x=>x<-0.05?1/x:NaN,ox,oy,xS,yS,C_BLU,w); 
+  } else { 
+    plot(ctx,x=>Math.atan(x),ox,oy,xS,yS,C_GRN,w); 
+    ctx.strokeStyle=C_RED; ctx.setLineDash([5,5]); ctx.beginPath(); ctx.moveTo(0,oy-Math.PI/2*yS); ctx.lineTo(w,oy-Math.PI/2*yS); ctx.stroke(); 
+  }
+}
+
+(function(){
+  const g=setup('g-carabinieri',560,150); if(!g)return;
+  const {ctx,w,h}=g, ox=50, oy=75, xS=30, yS=50; clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS);
+  plot(ctx,x=>x>0.2?1/x:NaN,ox,oy,xS,yS,C_BLU,w,2); 
+  plot(ctx,x=>x>0.2?-1/x:NaN,ox,oy,xS,yS,C_BLU,w,2);
+  plot(ctx,x=>x>0.2?Math.sin(x*3)/x:NaN,ox,oy,xS,yS,C_YLW,w,2);
+})();
+
+// 6. CONTINUITÀ
+window.setContinuitaMode = function(m, btn) {
+  const buttons = btn.parentElement.querySelectorAll('button');
+  buttons.forEach(b => b.classList.remove('active')); 
+  btn.classList.add('active');
+  
+  const g=setup('g-continuita',560,300); if(!g)return;
+  const {ctx,w,h}=g, ox=280, oy=150, xS=100, yS=80, c=0.5; clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS);
+  
+  if(m==='salto'){
+    plot(ctx,x=>x<c?0.5*x:NaN,ox,oy,xS,yS,C_BLU,w); 
+    plot(ctx,x=>x>c?0.5*x+0.8:NaN,ox,oy,xS,yS,C_BLU,w);
+    hollowDot(ctx, ox+c*xS, oy-0.5*c*yS, C_BLU);
+    hollowDot(ctx, ox+c*xS, oy-(0.5*c+0.8)*yS, C_BLU);
+  } else if(m==='continua'){
+    plot(ctx,x=>0.5*x+0.4,ox,oy,xS,yS,C_GRN,w); 
+    dot(ctx,ox+c*xS,oy-(0.5*c+0.4)*yS,C_GRN);
+  } else {
+    plot(ctx,x=>0.5*x+0.4,ox,oy,xS,yS,C_PUR,w);
+    hollowDot(ctx, ox+c*xS, oy-(0.5*c+0.4)*yS, C_PUR); // Buco
+    dot(ctx,ox+c*xS,oy-(0.5*c-0.2)*yS,C_PUR); // Punto reale spostato
+  }
+}
+
+// 7. DERIVABILITÀ
+window.setDerivMode = function(m, btn) {
+  const buttons = btn.parentElement.querySelectorAll('button');
+  buttons.forEach(b => b.classList.remove('active')); 
+  btn.classList.add('active');
+  
+  const g=setup('g-derivabilita',560,300); if(!g)return;
+  const {ctx,w,h}=g, ox=280, oy=180, xS=80, yS=80; clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS);
+  
+  if(m==='abs'){ 
+    plot(ctx,x=>Math.abs(x),ox,oy,xS,yS,C_RED,w); 
+  } else if(m==='cbrt'){ 
+    plot(ctx,x=>Math.cbrt(x),ox,oy,xS,yS,C_PUR,w); 
+  } else { 
+    plot(ctx,x=>0.3*x*x,ox,oy,xS,yS,C_GRN,w); 
+  }
+}
+
+// 8. LAGRANGE
+(function(){
+  const g=setup('g-lagrange',560,300); if(!g)return;
+  const {ctx,w,h}=g, ox=60, oy=220, xS=150, yS=120, f=x=>0.1*(x-0.5)*(x-2)*(x-3)+0.8, fp=x=>(f(x+0.01)-f(x-0.01))/0.02;
+  
+  function draw(aN,bN){
+    let a=aN/100*0.8+0.2, b=bN/100*1.5+1.8; clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS); 
+    plot(ctx,f,ox,oy,xS,yS,C_BLU,w);
+    
+    let fa=f(a), fb=f(b), m=(fb-fa)/(b-a);
+    
+    // Corda tra A e B
+    ctx.strokeStyle=C_RED; ctx.lineWidth=2; ctx.setLineDash([5,5]); 
+    ctx.beginPath(); ctx.moveTo(ox+a*xS,oy-fa*yS); ctx.lineTo(ox+b*xS,oy-fb*yS); ctx.stroke(); ctx.setLineDash([]);
+    
+    // Trova il punto C in cui la derivata è uguale a M
+    let cB=a, bD=1e9; for(let x=a;x<=b;x+=0.01){ let d=Math.abs(fp(x)-m); if(d<bD){bD=d;cB=x;} }
+    let fc=f(cB); 
+    
+    // Disegna la retta tangente in C
+    plot(ctx, x=>fc+m*(x-cB), ox,oy,xS,yS,C_GRN,w,2);
+    
+    dot(ctx,ox+a*xS,oy-fa*yS,C_YLW); 
+    dot(ctx,ox+b*xS,oy-fb*yS,C_YLW); 
+    dot(ctx,ox+cB*xS,oy-fc*yS,C_GRN);
+  }
+  draw(20,55);
+  
+  const sa=document.getElementById('la-slider'), sb=document.getElementById('lb-slider'), va=document.getElementById('la-val'), vb=document.getElementById('lb-val');
+  function upd(){ 
+    let a=parseInt(sa.value), b=parseInt(sb.value)-100; 
+    va.innerText=(a/100*0.8+0.2).toFixed(2); 
+    vb.innerText=(b/100*1.5+1.8).toFixed(2); 
+    draw(a,b+100); 
+  }
+  sa.oninput=upd; sb.oninput=upd;
+})();
+
+// 9. CONVESSITÀ
+window.setConvMode = function(m, btn) {
+  const buttons = btn.parentElement.querySelectorAll('button');
+  buttons.forEach(b => b.classList.remove('active')); 
+  btn.classList.add('active');
+  
+  const g=setup('g-convessita',560,300); if(!g)return;
+  const {ctx,w,h}=g, ox=280, oy=200, xS=100, yS=100; clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS);
+  
+  if(m==='convex'){ 
+    plot(ctx,x=>0.5*x*x+0.2,ox,oy,xS,yS,C_BLU,w); 
+    ctx.strokeStyle=C_RED; ctx.beginPath(); ctx.moveTo(ox-1*xS, oy-0.7*yS); ctx.lineTo(ox+1*xS, oy-0.7*yS); ctx.stroke(); 
+  } else if(m==='concave'){ 
+    plot(ctx,x=>-0.5*x*x+1.5,ox,oy,xS,yS,C_PUR,w); 
+    ctx.strokeStyle=C_RED; ctx.beginPath(); ctx.moveTo(ox-1*xS, oy-1*yS); ctx.lineTo(ox+1*xS, oy-1*yS); ctx.stroke(); 
+  } else { 
+    plot(ctx,x=>0.4*x*x*x+0.5,ox,oy,xS,yS,C_GRN,w); 
+    dot(ctx,ox,oy-0.5*yS,C_YLW); 
+  }
+}
+
+// Inizializza automaticamente i grafici con bottoni
+document.addEventListener('DOMContentLoaded', () => {
+  setAsintotoFn('1/x', document.getElementById('fn-1x'));
+  setContinuitaMode('salto', document.getElementById('btn-salto'));
+  setDerivMode('abs', document.getElementById('btn-abs'));
+  setConvMode('convex', document.getElementById('btn-convex'));
+});
+// ══════════════════════════════════════════
+// LOGICA DELLA DIMOSTRAZIONE INTERATTIVA (MODAL)
+// ══════════════════════════════════════════
+const proofData = [
+  {
+    title: "Step 1: La Corda",
+    text: "Vogliamo dimostrare che esiste un punto $c$ con tangente parallela alla corda tra $A(a, f(a))$ e $B(b, f(b))$.<br><br>Costruiamo l'equazione della retta secante (la corda rossa). La sua pendenza è $m = \\frac{f(b)-f(a)}{b-a}$. L'equazione della retta è:<br><br><span style='font-family:monospace; color:var(--c-danger)'>r(x) = f(a) + m(x - a)</span>",
+    caption: "In rosso: l'equazione della retta r(x)",
+    draw: (ctx, w, h, ox, oy, xS, yS, f, a, b, fa, fb, m) => {
+      plot(ctx, f, ox, oy, xS, yS, C_BLU, w, 4);
+      plot(ctx, x => fa + m*(x-a), ox, oy, xS, yS, C_RED, w, 2);
+      dot(ctx, ox+a*xS, oy-fa*yS, C_YLW); dot(ctx, ox+b*xS, oy-fb*yS, C_YLW);
+      ctx.fillStyle = '#fff'; ctx.font = '16px Inter';
+      ctx.fillText("A", ox+a*xS - 20, oy-fa*yS - 10); ctx.fillText("B", ox+b*xS + 10, oy-fb*yS - 10);
+    }
+  },
+  {
+    title: "Step 2: La Funzione Ausiliaria h(x)",
+    text: "Il trucco geniale di Lagrange è ruotare il problema. Definiamo una nuova funzione $h(x)$ come la <strong>differenza verticale</strong> tra la curva blu e la corda rossa:<br><br><span style='font-family:monospace; color:var(--c-purple)'>h(x) = f(x) - r(x)</span><br><br>Osserva il grafico: $h(x)$ misura quanto la curva \"spancia\" rispetto alla corda.",
+    caption: "In viola: l'altezza h(x). Notare che nei bordi la distanza è zero!",
+    draw: (ctx, w, h, ox, oy, xS, yS, f, a, b, fa, fb, m) => {
+      plot(ctx, f, ox, oy, xS, yS, C_BLU, w, 4);
+      plot(ctx, x => fa + m*(x-a), ox, oy, xS, yS, C_RED, w, 2);
+      ctx.strokeStyle = C_PUR; ctx.lineWidth = 1.5; ctx.setLineDash([4,4]);
+      for(let x=a; x<=b; x+=0.15) {
+        let yCurve = f(x); let yLine = fa + m*(x-a);
+        ctx.beginPath(); ctx.moveTo(ox+x*xS, oy-yLine*yS); ctx.lineTo(ox+x*xS, oy-yCurve*yS); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+  },
+  {
+    title: "Step 3: Il Teorema di Rolle",
+    text: "Disegniamo da sola la nuova funzione $h(x)$. Quanto vale agli estremi?<br><ul><li>$h(a) = f(a) - r(a) = 0$</li><li>$h(b) = f(b) - r(b) = 0$</li></ul>Poiché parte da 0 e finisce a 0, per il <strong>Teorema di Rolle</strong> deve esistere almeno un punto $c$ dove la tangente ad $h$ è orizzontale, cioè <span style='color:var(--c-success)'>$h'(c) = 0$</span>.",
+    caption: "La funzione h(x) appiattita. Rolle garantisce un picco con h'(c) = 0",
+    draw: (ctx, w, h, ox, oy, xS, yS, f, a, b, fa, fb, m) => {
+      const h_func = x => f(x) - (fa + m*(x-a));
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(w, oy); ctx.stroke();
+      plot(ctx, h_func, ox, oy, xS, yS, C_PUR, w, 4);
+      let cB=a, bD=1e9; for(let x=a;x<=b;x+=0.01){ let d=Math.abs( (h_func(x+0.01)-h_func(x-0.01))/0.02 ); if(d<bD){bD=d;cB=x;} }
+      plot(ctx, x => h_func(cB), ox, oy, xS, yS, C_GRN, w, 2);
+      dot(ctx, ox+cB*xS, oy-h_func(cB)*yS, C_YLW);
+      ctx.fillStyle = C_GRN; ctx.fillText("h'(c) = 0", ox+cB*xS - 20, oy-h_func(cB)*yS - 15);
+    }
+  },
+  {
+    title: "Step 4: Conclusione",
+    text: "Se $h'(c) = 0$, calcoliamo questa derivata:<br><br>$h(x) = f(x) - [f(a) + m(x-a)]$<br>$h'(x) = f'(x) - m$<br><br>Quindi in $c$:<br>$0 = f'(c) - m \\implies$ <span style='color:var(--c-warning); font-weight:bold; font-size:1.2rem;'>$f'(c) = m$</span><br><br>Abbiamo dimostrato che nel punto $c$ la derivata (tangente verde) ha esattamente la stessa pendenza della corda rossa (m).",
+    caption: "CVD: Nel punto c la tangente è parallela alla corda originale.",
+    draw: (ctx, w, h, ox, oy, xS, yS, f, a, b, fa, fb, m) => {
+      plot(ctx, f, ox, oy, xS, yS, C_BLU, w, 4);
+      plot(ctx, x => fa + m*(x-a), ox, oy, xS, yS, C_RED, w, 2); 
+      let fp = x=>(f(x+0.01)-f(x-0.01))/0.02;
+      let cB=a, bD=1e9; for(let x=a;x<=b;x+=0.01){ let d=Math.abs(fp(x)-m); if(d<bD){bD=d;cB=x;} }
+      plot(ctx, x => f(cB) + m*(x-cB), ox, oy, xS, yS, C_GRN, w, 3);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
+      ctx.beginPath(); ctx.moveTo(ox+cB*xS, oy-f(cB)*yS); ctx.lineTo(ox+cB*xS, oy-(fa+m*(cB-a))*yS); ctx.stroke(); ctx.setLineDash([]);
+      dot(ctx, ox+cB*xS, oy-f(cB)*yS, C_GRN);
+      ctx.fillStyle = C_GRN; ctx.font = 'bold 18px Inter'; ctx.fillText("f'(c) = m", ox+cB*xS + 15, oy-f(cB)*yS + 20);
+    }
+  }
+];
+
+let currentProofStep = 0;
+
+function openProofModal() {
+  const modal = document.getElementById('proof-modal');
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  
+  const container = document.getElementById('proof-steps-container');
+  container.innerHTML = proofData.map((step, idx) => `
+    <div class="step-card ${idx === 0 ? 'active' : ''}" onclick="setProofStep(${idx})" id="p-step-${idx}">
+      <h4>${step.title}</h4>
+      <p style="font-size:0.95rem; color:var(--text-muted);">${step.text}</p>
+    </div>
+  `).join('');
+  
+  setProofStep(0);
+}
+
+function closeProofModal() {
+  document.getElementById('proof-modal').classList.remove('open');
+  document.body.style.overflow = 'auto';
+}
+
+function setProofStep(idx) {
+  currentProofStep = idx;
+  document.querySelectorAll('.step-card').forEach((card, i) => {
+    card.classList.toggle('active', i === idx);
+  });
+  document.getElementById('proof-caption').innerHTML = proofData[idx].caption;
+  
+  const g = setup('g-proof', 700, 400); if(!g) return;
+  const {ctx, w, h} = g;
+  const ox=80, oy=300, xS=150, yS=150;
+  const f = x => 0.2*(x-0.5)*(x-2.5)*(x-4) + 1.2;
+  const a = 0.5, b = 3.5;
+  const fa = f(a), fb = f(b), m = (fb-fa)/(b-a);
+  
+  clear(ctx, w, h);
+  drawAxes(ctx, ox, oy, w, h, xS, yS);
+  proofData[idx].draw(ctx, w, h, ox, oy, xS, yS, f, a, b, fa, fb, m);
+}
+</script>
+
+<script>
+  (function() {
+    
+// ── SCROLL SPY ──
+(function() {
+  const spySections = document.querySelectorAll('.spy-section');
+  const navLinks = document.querySelectorAll('.nav-node');
+  let clickLock = false;
+  let lockTimer;
+
+  // When a nav link is clicked, immediately highlight it and lock the spy
+  navLinks.forEach(link => {
+    link.addEventListener('click', function(e) {
+      clickLock = true;
+      navLinks.forEach(l => l.classList.remove('active'));
+      this.classList.add('active');
+      clearTimeout(lockTimer);
+      lockTimer = setTimeout(() => { clickLock = false; }, 1200);
+    });
+  });
+
+  // On scroll, detect which section is in view (unless click-locked)
+  window.addEventListener('scroll', () => {
+    if (clickLock) return;
+
+    let current = '';
+    spySections.forEach(sec => {
+      const rect = sec.getBoundingClientRect();
+      if (rect.top <= window.innerHeight / 2.5) {
+        current = sec.getAttribute('id');
+      }
+    });
+
+    // Bottom of page override
+    if ((window.innerHeight + Math.round(window.scrollY)) >= document.documentElement.scrollHeight - 10) {
+      if (spySections.length > 0) {
+        current = spySections[spySections.length - 1].getAttribute('id');
+      }
+    }
+    // Top of page override
+    if (window.scrollY <= 10 && spySections.length > 0) {
+      current = spySections[0].getAttribute('id');
+    }
+
+    if (current) {
+      navLinks.forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('href') === '#' + current) {
+          link.classList.add('active');
+        }
+      });
+    }
+  });
+})();
+
+// Check if the button already exists
+    if (!document.getElementById('back-to-hub-btn')) {
+      const btn = document.createElement('a');
+      btn.id = 'back-to-hub-btn';
+      btn.href = 'index.html';
+      btn.innerHTML = '🏠 Torna all\'Hub';
+      btn.style.position = 'fixed';
+      btn.style.bottom = '20px';
+      btn.style.right = '20px';
+      btn.style.backgroundColor = '#8b5cf6'; // Purple primary
+      btn.style.color = '#ffffff';
+      btn.style.padding = '12px 20px';
+      btn.style.borderRadius = '50px';
+      btn.style.textDecoration = 'none';
+      btn.style.fontFamily = 'Inter, sans-serif';
+      btn.style.fontWeight = '600';
+      btn.style.fontSize = '14px';
+      btn.style.boxShadow = '0 4px 15px rgba(139, 92, 246, 0.4)';
+      btn.style.zIndex = '999999';
+      btn.style.transition = 'all 0.3s ease';
+      
+      btn.onmouseenter = function() {
+        btn.style.transform = 'translateY(-3px)';
+        btn.style.boxShadow = '0 8px 25px rgba(139, 92, 246, 0.6)';
+      };
+      btn.onmouseleave = function() {
+        btn.style.transform = 'translateY(0)';
+        btn.style.boxShadow = '0 4px 15px rgba(139, 92, 246, 0.4)';
+      };
+      
+      document.body.appendChild(btn);
+    }
+  })();
+</script>
+</body>
+
+</html>

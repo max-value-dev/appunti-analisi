@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calcolo Esatto — Dalla Velocità alla Posizione</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['\\(', '\\)']],
+      displayMath: [['\\[', '\\]']],
+      processEscapes: true
+    },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+<style>
+  :root {
+    --bg-main: #ffffff;
+    --bg-panel: #f9fafb;
+    --bg-card: #ffffff;
+    --text-main: #374151;
+    --text-heading: #111827;
+    --text-muted: #6b7280;
+    --border: #e5e7eb;
+    
+    --c-primary: #2563eb;   
+    --c-success: #059669;   
+    --c-danger: #dc2626;    
+    --c-warning: #d97706;   
+    --c-purple: #7c3aed;    
+    --c-note: #fef08a;      
+    
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+  }
+
+  /* ── DARK THEME ── */
+  body.dark-theme {
+    --bg-main: #0b0f19;
+    --bg-panel: #111827;
+    --bg-card: #1f2937;
+    --text-main: #f3f4f6;
+    --text-heading: #ffffff;
+    --text-muted: #9ca3af;
+    --border: #374151;
+    --c-note: #374151;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Lora', serif; 
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    line-height: 1.8;
+    font-size: 1.05rem;
+    display: flex;
+    overflow-x: hidden;
+    transition: background-color 0.3s, color 0.3s;
+  }
+
+  h1, h2, h3, h4, h5, .nav-node, .btn-proof, .ctrl-group, .block-label, table th {
+    font-family: 'Inter', sans-serif; 
+  }
+
+  /* ── BOTTONE TEMA IN ALTO A DESTRA ── */
+  .theme-toggle-btn {
+    position: fixed;
+    top: 1.5rem;
+    right: 2rem;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    font-size: 1.3rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 1000;
+    transition: all 0.2s ease;
+  }
+  .theme-toggle-btn:hover {
+    box-shadow: var(--shadow-md);
+    transform: scale(1.08);
+  }
+
+  /* ── SIDEBAR LATERALE ── */
+  .map-sidebar {
+    width: 260px; height: 100vh; position: fixed; left: 0; top: 0;
+    background: var(--bg-panel); border-right: 1px solid var(--border);
+    padding: 2.5rem 1.5rem; overflow-y: auto; z-index: 100;
+    transition: background-color 0.3s, border-color 0.3s;
+  }
+
+  .map-sidebar h1 {
+    font-size: 1.1rem; font-weight: 700; margin-bottom: 2.5rem;
+    text-align: left; color: var(--text-heading); text-transform: uppercase; letter-spacing: 1px;
+  }
+  .map-sidebar h1 span { color: var(--text-muted); font-size: 0.8rem; font-weight: 400; display: block; margin-top: 0.2rem; text-transform:none; letter-spacing:normal;}
+
+      .nav-node {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.8rem;
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: all 0.3s;
+    position: relative;
+    border-left: none;
+    margin-bottom: 0;
+  }
+  
+  .nav-node::before {
+    content: '';
+    position: absolute;
+    left: 1.2rem;
+    top: -1.5rem;
+    bottom: 50%;
+    width: 2px;
+    background: var(--border);
+    z-index: -1;
+  }
+  .nav-node:first-child::before { display: none; }
+
+  .nav-node .circle {
+    width: 12px; height: 12px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    z-index: 1;
+    transition: all 0.3s;
+  }
+
+  .nav-node:hover, .nav-node.active {
+    color: var(--text-heading);
+    background: rgba(59, 130, 246, 0.1);
+  }
+  .nav-node:hover .circle, .nav-node.active .circle {
+    border-color: var(--c-primary);
+    background: var(--c-primary);
+    box-shadow: 0 0 10px var(--c-primary);
+  }
+
+  /* ── LAYOUT A SCHERMO DIVISO ── */
+  .main-container { margin-left: 260px; width: calc(100% - 260px); }
+  .section { display: flex; min-height: 100vh; border-bottom: 1px solid var(--border); position: relative; }
+  
+  .text-pane { width: 50%; padding: 5rem 4rem 10rem 4rem; position: relative; }
+  .visual-pane {
+    width: 50%; background: var(--bg-panel); border-left: 1px solid var(--border);
+    position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 2rem;
+    transition: background-color 0.3s, border-color 0.3s;
+  }
+
+  /* ── TIPOGRAFIA TESTO ── */
+  h2 { font-size: 2.2rem; margin-bottom: 1rem; color: var(--text-heading); line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; }
+  h3 { font-size: 1.3rem; margin: 2.5rem 0 1rem; color: var(--text-heading); border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; font-weight: 600;}
+  p { margin-bottom: 1.2rem; }
+  ul { padding-left: 1.5rem; margin-bottom: 1.2rem; }
+  li { margin-bottom: 0.4rem; }
+  strong { font-weight: 600; color: var(--text-heading); }
+
+  /* ── FORMULE E TABELLE ── */
+  .formula {
+    background: var(--bg-card); padding: 1.5rem;
+    border-radius: 8px; border: 1px solid var(--border); margin: 1.5rem 0;
+    box-shadow: var(--shadow-sm); overflow-x: auto; text-align: center;
+  }
+  
+  table { width: 100%; border-collapse: collapse; margin: 2rem 0; background: var(--bg-card); border-radius: 8px; overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+  th, td { padding: 1rem 1.5rem; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.95rem; }
+  th { background: var(--bg-panel); color: var(--text-heading); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg-panel); }
+
+  /* ── EVIDENZIATORE TESTO (Marker) ── */
+  .marker {
+    background: linear-gradient(104deg, rgba(254,240,138,0) 0.9%, rgba(254,240,138,1) 2.4%, rgba(253,224,71,0.6) 5.8%, rgba(253,224,71,0.3) 93%, rgba(254,240,138,0) 96%);
+    padding: 0.1em 0.3em; border-radius: 0.3em; font-weight: 600; color: #111827;
+  }
+
+  /* ── NOTE POST-IT SCORREVOLI ── */
+  .sticky-note {
+    float: right; clear: right; margin: 0.5rem -40px 1.5rem 2rem;
+    background: var(--c-note); color: #374151; padding: 1.2rem 1.5rem;
+    font-family: 'Caveat', cursive; font-size: 1.4rem; line-height: 1.3;
+    border-radius: 2px 12px 12px 12px; box-shadow: var(--shadow-md);
+    width: 240px; transform: rotate(2deg); z-index: 20; transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .sticky-note:hover { transform: scale(1.02) rotate(0deg); box-shadow: var(--shadow-lg); }
+  .note-green { background: #d1fae5; transform: rotate(-2deg); }
+  
+  body.dark-theme .sticky-note { color: #f3f4f6; border-top: 10px solid rgba(0,0,0,0.3); }
+  body.dark-theme .note-green { background: #1e40af; }
+
+  /* ── BLOCCHI DEFINIZIONE / TEOREMA ── */
+  .block { 
+    border-radius: 12px; padding: 2rem 1.5rem 1.5rem 2rem; 
+    margin: 2.8rem 0; position: relative; border: 1px solid var(--border); border-left-width: 5px; box-shadow: var(--shadow-sm);
+    background: var(--bg-card);
+  }
+  .block-label {
+    position: absolute; top: -16px; left: 15px; padding: 0.3rem 12px;
+    font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    border-radius: 8px; display: flex; align-items: center; gap: 0.4rem; box-shadow: var(--shadow-sm);
+    background: var(--bg-card);
+  }
+  
+  .thm { background: rgba(220, 38, 38, 0.05); border-left-color: var(--c-danger); } 
+  .thm .block-label { color: var(--c-danger); border: 1px solid rgba(220, 38, 38, 0.2); }
+  .thm .block-label::before { content: '📜'; font-size: 1.1rem; }
+
+  .def { background: rgba(5, 150, 105, 0.05); border-left-color: var(--c-success); } 
+  .def .block-label { color: var(--c-success); border: 1px solid rgba(5, 150, 105, 0.2); }
+  .def .block-label::before { content: '📌'; font-size: 1.1rem; }
+
+  .rule { background: rgba(37, 99, 235, 0.05); border-left-color: var(--c-primary); } 
+  .rule .block-label { color: var(--c-primary); border: 1px solid rgba(37, 99, 235, 0.2); }
+  .rule .block-label::before { content: '⚙️'; font-size: 1.1rem; }
+
+  /* ── GRAFICI INTERATTIVI ── */
+  .graph-container {
+    width: 100%; max-width: 600px; background: #ffffff; border-radius: 12px;
+    border: 1px solid var(--border); padding: 1rem; box-shadow: var(--shadow-lg);
+  }
+  canvas { max-width: 100%; height: auto !important; display: block; margin: 0 auto; transition: filter 0.3s; }
+  
+  body.dark-theme canvas { filter: invert(1) hue-rotate(180deg); }
+  body.dark-theme .graph-container { background: #000000; }
+
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; margin-top: 1.5rem;
+    width: 100%; max-width: 600px; background: var(--bg-card); padding: 1rem 1.5rem; border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+  }
+  
+  input[type="range"] { -webkit-appearance: none; width: 220px; height: 6px; background: #e5e7eb; border-radius: 3px; outline: none; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--c-primary); cursor: pointer; border: 2px solid var(--bg-card); box-shadow: var(--shadow-sm); }
+  body.dark-theme input[type="range"] { background: #4b5563; }
+
+  /* ── BOTTONI ── */
+  .btn-proof {
+    background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main);
+    width: 100%; justify-content: center; margin-top: 1.5rem; font-size: 1rem; padding: 0.8rem;
+    border-radius: 8px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 0.5rem; font-weight: 500; box-shadow: var(--shadow-sm);
+  }
+  .btn-proof:hover { border-color: var(--c-primary); color: var(--c-primary); box-shadow: var(--shadow-md); background: rgba(37, 99, 235, 0.05); }
+
+  /* ── MODALE DIMOSTRAZIONE ── */
+  .proof-modal {
+    position: fixed; inset: 0; background: rgba(17, 24, 39, 0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    z-index: 9999; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; padding: 2rem;
+  }
+  .proof-modal.open { opacity: 1; pointer-events: all; }
+  
+  .modal-content {
+    background: var(--bg-card); width: 100%; max-width: 1300px; height: 100%; max-height: 850px;
+    border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--border);
+  }
+
+  .proof-header {
+    padding: 1.5rem 2rem; border-bottom: 1px solid var(--border); background: var(--bg-card);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .proof-header h2 { margin: 0; font-size: 1.5rem; color: var(--text-heading); }
+  .btn-close { background: var(--bg-panel); border: 1px solid var(--border); color: var(--text-muted); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: 'Inter'; font-weight: 500;}
+  .btn-close:hover { background: var(--c-danger); color: #fff; border-color: var(--c-danger); }
+
+  .proof-body { display: flex; flex: 1; overflow: hidden; }
+  .proof-steps { width: 40%; padding: 2rem; overflow-y: auto; border-right: 1px solid var(--border); scroll-behavior: smooth;}
+  .proof-steps::-webkit-scrollbar { width: 6px; }
+  .proof-steps::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  
+  .proof-visual { width: 60%; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; padding: 2rem; background: var(--bg-panel);}
+
+  .step-card {
+    padding: 1.5rem; background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 10px; margin-bottom: 1.2rem; cursor: pointer; opacity: 0.6; transition: all 0.3s ease; box-shadow: var(--shadow-sm);
+  }
+  .step-card h4 { color: var(--text-heading); margin-bottom: 0.8rem; font-size: 1.2rem; font-family: 'JetBrains Mono', monospace; }
+  .step-text { font-size: 1rem; color: var(--text-muted); line-height: 1.7; display: none; }
+  
+  .step-card.active {
+    opacity: 1; border-color: var(--c-purple); background: rgba(139, 92, 246, 0.05);
+    transform: translateX(8px);
+  }
+  .step-card.active .step-text { display: block; animation: fadeIn 0.4s ease; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+  #proof-caption { margin-top: 1.5rem; font-family: 'Inter', sans-serif; font-size: 1.1rem; color: var(--c-warning); text-align: center; font-weight: 500;}
+
+  @media(max-width: 1024px) {
+    .section { flex-direction: column; } .text-pane, .visual-pane { width: 100%; }
+    .visual-pane { height: auto; position: relative; padding: 4rem 1rem; border-left: none; border-top: 1px solid var(--border); }
+    .proof-body { flex-direction: column; overflow-y: auto; }
+    .proof-steps { width: 100%; border-right: none; border-bottom: 1px solid var(--border); height: auto; overflow: visible; padding: 1.5rem; }
+    .proof-visual { width: 100%; padding: 1.5rem; min-height: 400px; }
+    .sticky-note { display: none; }
+    .proof-modal { padding: 0; }
+    .modal-content { border-radius: 0; max-height: 100vh;}
+  }
+</style>
+</head>
+<body>
+
+<button id="theme-toggle" class="theme-toggle-btn" title="Cambia Tema">🌙</button>
+
+<aside class="map-sidebar">
+  <h1>Cinematica<span>Analisi Matematica</span></h1>
+  <nav>
+    <a href="#dalla-velocit-alla-posizione" class="nav-node active"><div class="circle"></div> 1. Dalla Velocità alla Posizione</a>
+    <a href="#il-problema-della-costante" class="nav-node "><div class="circle"></div> 2. Il Problema della Costante</a>
+    <a href="#spostamento-netto-vs-distanza-percorsa" class="nav-node "><div class="circle"></div> 3. Spostamento Netto vs Distanza Percorsa</a>
+    <a href="#analisi-grafica-regole-d-oro" class="nav-node "><div class="circle"></div> 4. Analisi Grafica (Regole d'Oro)</a>
+    <a href="#svolgimento-esercizio-1" class="nav-node "><div class="circle"></div> 5. Svolgimento Esercizio 1</a>
+    <a href="#svolgimento-analisi-grafica-del-moto" class="nav-node "><div class="circle"></div> 6. Svolgimento: Analisi Grafica del Moto</a>
+  </nav>
+</aside>
+
+<main class="main-container">
+
+<section id="velocita-posizione" class="section">
+  <div class="text-pane">
+    <h2 id="dalla-velocit-alla-posizione" class="spy-section">1. Dalla Velocità alla Posizione</h2>
+    <p>Abbiamo imparato a disegnare il grafico della velocità a partire da quello della posizione. Ora vogliamo fare l'esercizio inverso: risalire alla posizione conoscendo la velocità.</p>
+
+    <div class="sticky-note">
+      Il problema di Fisica:<br>
+      Se so quanto vado veloce, so dove mi trovo? Non del tutto, mi serve sapere da dove sono partito!
+    </div>
+
+    <div class="block def">
+      <div class="block-label">Il Legame Fondamentale</div>
+      Poiché la velocità è la derivata della posizione, \( v(t) = s'(t) \), possiamo affermare che la funzione posizione \( S(t) \) è una <strong>primitiva</strong> della funzione velocità \( v(t) \).
+    </div>
+
+    <h3 id="il-problema-della-costante" class="spy-section">2. Il Problema della Costante</h3>
+    <p>Se abbiamo il grafico di \(v(t)\), possiamo determinare univocamente il grafico di \(s(t)\)? La risposta è <mark class="marker">No</mark>. Lo determiniamo solo <em>a meno di una costante additiva</em>.</p>
+    
+    <p>Se \(s_1(t)\) e \(s_2(t)\) sono due primitive di \(v(t)\), allora differiscono di una costante \(C\): \( s_1(t) - s_2(t) = C \).</p>
+
+    <div class="block rule">
+      <div class="block-label">Teorema di Torricelli-Barrow</div>
+      Se conosco la posizione iniziale \(s(a)\), posso dedurre la posizione in un istante generico \(b\). Vale la relazione:
+      \[ s(b) - s(a) = \int_a^b v(t) dt \]
+      Da cui si ricava: \( s(b) = s(a) + \int_a^b v(t) dt \).
+    </div>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container">
+      <canvas id="g-primitiva" width="560" height="400"></canvas>
+    </div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <span style="min-width:160px;">Posizione Iniziale \(s(0)\) = <span id="s0-val" style="color:var(--c-primary)">0.0</span></span> 
+        <input type="range" id="s0-slider" min="-30" max="30" value="0">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="spostamento-distanza" class="section">
+  <div class="text-pane">
+    <h2 id="spostamento-netto-vs-distanza-percorsa" class="spy-section">3. Spostamento Netto vs Distanza Percorsa</h2>
+    <p>Quando analizziamo il moto di una particella in un intervallo di tempo \([a,b]\), dobbiamo distinguere tra due concetti fisici misurati con gli integrali.</p>
+
+    <div class="sticky-note note-green">
+      Pensa al contachilometri!<br>
+      L'auto segna la "Distanza Percorsa", anche se guidi in cerchio e torni al punto di partenza (Spostamento Netto = 0).
+    </div>
+
+    <div class="block def">
+      <div class="block-label">Spostamento Netto</div>
+      Rappresenta la differenza tra la posizione finale e quella iniziale. Può essere positivo, negativo o nullo. È l'integrale "semplice" della velocità:
+      \[ \Delta s = \int_a^b v(t) dt \]
+    </div>
+
+    <div class="block rule">
+      <div class="block-label">Distanza Percorsa</div>
+      Rappresenta i metri effettivi percorsi dall'oggetto. Poiché la distanza non può mai essere negativa, dobbiamo integrare il <strong>valore assoluto</strong> della velocità:
+      \[ d = \int_a^b |v(t)| dt \]
+    </div>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container">
+      <canvas id="g-integrale" width="560" height="400"></canvas>
+    </div>
+  </div>
+</section>
+
+<section id="analisi-grafica" class="section">
+  <div class="text-pane">
+    <h2 id="analisi-grafica-regole-d-oro" class="spy-section">4. Analisi Grafica (Regole d'Oro)</h2>
+    <p>Possiamo tracciare un grafico qualitativo di \(s(t)\) analizzando visivamente le caratteristiche del grafico di \(v(t)\).</p>
+
+    <table>
+      <tr><th>Grafico di \(v(t)\)</th><th>Comportamento di \(s(t)\)</th></tr>
+      <tr><td>\( v(t) > 0 \) (Sopra asse X)</td><td>La posizione cresce (si muove verso <mark class="marker">destra</mark>)</td></tr>
+      <tr><td>\( v(t) < 0 \) (Sotto asse X)</td><td>La posizione decresce (si muove verso <mark class="marker">sinistra</mark>)</td></tr>
+      <tr><td>\( v(t) \) crescente (\(v' > 0\))</td><td>Il grafico di \(s(t)\) è <strong>convesso</strong> (\(\cup\))</td></tr>
+      <tr><td>\( v(t) \) decrescente (\(v' < 0\))</td><td>Il grafico di \(s(t)\) è <strong>concavo</strong> (\(\cap\))</td></tr>
+      <tr><td>Punto di Massimo/Minimo di \(v\)</td><td>La funzione \(s(t)\) ha un <strong>Punto di Flesso</strong></td></tr>
+      <tr><td>\( v(t_0) = 0 \)</td><td>La funzione \(s\) ha tangente orizzontale in \(t_0\)</td></tr>
+    </table>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container">
+      <canvas id="g-grafica" width="560" height="400"></canvas>
+    </div>
+  </div>
+</section>
+
+<section id="svolgimento-esercizio" class="section">
+  <div class="text-pane">
+    <h2 id="svolgimento-esercizio-1" class="spy-section">5. Svolgimento Esercizio 1</h2>
+    <p>Un oggetto si muove di moto rettilineo. La sua velocità varia nel tempo secondo il grafico a fianco.</p>
+    <p><strong>Dati:</strong> All'istante \(t=0\) l'oggetto si trova in una posizione di 1 metro a sinistra dell'origine: \(s(0) = -1\) m.</p>
+
+    <div class="block thm">
+      <div class="block-label">Domande dell'esercizio</div>
+      <ol>
+        <li>Descrivere l'andamento (moto verso destra/sinistra).</li>
+        <li>Stimare lo spostamento netto nei primi 4 minuti.</li>
+        <li>Determinare la concavità/convessità in \([1, 2]\).</li>
+        <li>Tracciare il grafico qualitativo della posizione.</li>
+      </ol>
+      <button class="btn-proof" onclick="openProofModal()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        Mostra Svolgimento Passo-Passo
+      </button>
+    </div>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container">
+      <canvas id="g-esercizio-statico" width="560" height="400"></canvas>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div id="proof-modal" class="proof-modal">
+  <div class="modal-content">
+    <div class="proof-header">
+      <h2 id="svolgimento-analisi-grafica-del-moto" class="spy-section">6. Svolgimento: Analisi Grafica del Moto</h2>
+      <button class="btn-close" onclick="closeProofModal()">✖ Chiudi Svolgimento</button>
+    </div>
+    <div class="proof-body">
+      <div class="proof-steps" id="proof-steps-container">
+        </div>
+      <div class="proof-visual">
+        <div class="graph-container" style="max-width: 800px; padding: 2rem;">
+          <canvas id="g-proof" width="700" height="450"></canvas>
+        </div>
+        <div id="proof-caption"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── TOGGLE DARK MODE (Solo Icona) ──
+const themeBtn = document.getElementById('theme-toggle');
+if (themeBtn) {
+  themeBtn.addEventListener('click', () => {
+    document.body.classList.toggle('dark-theme');
+    if (document.body.classList.contains('dark-theme')) {
+      themeBtn.innerHTML = '☀️'; 
+    } else {
+      themeBtn.innerHTML = '🌙'; 
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.MathJax) {
+    MathJax.typesetPromise().catch(err => console.log(err));
+  }
+});
+
+
+});
+
+window.addEventListener('scroll', () => {
+  // Clear the timeout throughout the scroll
+  clearTimeout(scrollTimeout);
+  
+  // Set a timeout to release the click-lock 100ms after scrolling completely stops
+  scrollTimeout = setTimeout(() => {
+    isClickScrolling = false;
+  }, 100);
+
+  // If we are currently scrolling via click, bypass the spy math
+  if (isClickScrolling) return;
+
+  // SPY MATH
+  let current = '';
+  // Find the section closest to the top third of the viewport
+  let minDistance = Infinity;
+  
+  sections.forEach(sec => {
+    const rect = sec.getBoundingClientRect();
+    // If the section is above the bottom of the viewport
+    if (rect.top <= window.innerHeight - 100) {
+      // Find distance from a "focal point" (e.g. 150px from top)
+      const distance = Math.abs(rect.top - 150);
+      if (distance < minDistance) {
+        minDistance = distance;
+        current = sec.getAttribute('id');
+      }
+    }
+  });
+
+  // Override: if user hits the absolute bottom of the page, forcefully select the last section
+  if ((window.innerHeight + Math.round(window.scrollY)) >= document.documentElement.scrollHeight - 10) {
+    if (sections.length > 0) {
+      current = sections[sections.length - 1].getAttribute('id');
+    }
+  }
+
+  // Override: if user hits absolute top, forcefully select the first section
+  if (window.scrollY <= 10 && sections.length > 0) {
+    current = sections[0].getAttribute('id');
+  }
+
+  if (current) {
+    navLinks.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href').includes(current)) {
+        link.classList.add('active');
+      }
+    });
+  }
+});
+
+});
+
+window.addEventListener('scroll', () => {
+  if (isClickScrolling) return;
+  
+  let current = '';
+  sections.forEach(sec => {
+    const rect = sec.getBoundingClientRect();
+    if (rect.top <= window.innerHeight / 2.5) { // trigger when section reaches top 40% of viewport
+      current = sec.getAttribute('id');
+    }
+  });
+  
+  // if scrolled to the absolute bottom, highlight the last element
+  if ((window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight - 10) {
+    if (sections.length > 0) {
+      current = sections[sections.length - 1].getAttribute('id');
+    }
+  }
+
+  if (current) {
+    navLinks.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href').includes(current)) {
+        link.classList.add('active');
+      }
+    });
+  }
+});
+  
+  // if scrolled to the absolute bottom, highlight the last element
+  if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 50) {
+    if (sections.length > 0) {
+      current = sections[sections.length - 1].getAttribute('id');
+    }
+  }
+
+  navLinks.forEach(link => {
+    link.classList.remove('active');
+    if (current && link.getAttribute('href').includes(current)) {
+      link.classList.add('active');
+    }
+  });
+});
+  navLinks.forEach(link => {
+    link.classList.remove('active');
+    if (current && link.getAttribute('href').includes(current)) link.classList.add('active');
+  });
+});
+  navLinks.forEach(link => {
+    link.classList.remove('active');
+    if (link.getAttribute('href').includes(current)) link.classList.add('active');
+  });
+});
+
+// ── ENGINE CANVAS ──
+const BG = '#ffffff', AXIS = '#94a3b8', GRID = '#e2e8f0', C_BLU = '#2563eb', C_GRN = '#059669', C_RED = '#dc2626', C_YLW = '#d97706', C_PUR = '#7c3aed';
+
+function setup(id, w, h) {
+  const c = document.getElementById(id); if(!c) return null;
+  const dpr = window.devicePixelRatio || 1;
+  c.width = w * dpr; c.height = h * dpr; 
+  c.style.width = '100%'; c.style.maxWidth = w + 'px'; c.style.height = 'auto';
+  const ctx = c.getContext('2d'); ctx.scale(dpr, dpr); return { ctx, w, h };
+}
+
+function clear(ctx, w, h) { ctx.fillStyle = BG; ctx.fillRect(0,0,w,h); }
+
+function drawAxes(ctx, ox, oy, w, h, xS, yS) {
+  ctx.strokeStyle = GRID; ctx.lineWidth = 1;
+  for(let x = ox % xS; x < w; x += xS) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+  for(let y = oy % yS; y < h; y += yS) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+  ctx.strokeStyle = AXIS; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0,oy); ctx.lineTo(w,oy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ox,0); ctx.lineTo(ox,h); ctx.stroke();
+}
+
+function plot(ctx, fn, ox, oy, xS, yS, col, w, lw=3, step=0.5) {
+  ctx.strokeStyle = col; ctx.lineWidth = lw; 
+  ctx.beginPath(); let first = true;
+  for(let px=0; px<=w; px+=step) {
+    let x = (px-ox)/xS; let y = fn(x); 
+    if(!isFinite(y) || isNaN(y)){ first=true; continue; }
+    let py = oy - y*yS; if(Math.abs(py) > 5000) { first=true; continue; }
+    first ? ctx.moveTo(px,py) : ctx.lineTo(px,py); first = false;
+  }
+  ctx.stroke();
+}
+
+function dot(ctx, x, y, col) { 
+  ctx.fillStyle=col; 
+  ctx.beginPath(); ctx.arc(x,y,5,0,Math.PI*2); ctx.fill(); 
+}
+
+function dashedLine(ctx, x1, y1, x2, y2, col, lw=1.5) {
+  ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash([5,5]);
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+// ── GRAFICI STATICI / INTERATTIVI ──
+
+// 1. Primitive e Costante s(t) e v(t)
+(function(){
+  const g=setup('g-primitiva', 560, 400); if(!g)return;
+  const {ctx,w,h}=g, ox=50, oy=200, xS=80, yS=60;
+  
+  const v = x => Math.sin(1.5 * x); 
+  const S_base = x => -(1/1.5) * Math.cos(1.5 * x); 
+  
+  function draw(s0){
+    clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS); 
+    
+    const C = s0 + (1/1.5);
+    const S = x => S_base(x) + C;
+
+    plot(ctx, v, ox, oy, xS, yS, C_BLU, w, 2, 0.5); 
+    
+    [-1.5, 0, 1.5].forEach(c_ghost => {
+        plot(ctx, x => S_base(x) + c_ghost, ox, oy, xS, yS, 'rgba(16, 185, 129, 0.2)', w, 2, 0.5);
+    });
+
+    plot(ctx, S, ox, oy, xS, yS, C_GRN, w, 4, 0.5); 
+    
+    dot(ctx, ox, oy - s0*yS, C_RED); 
+
+    ctx.fillStyle = '#374151'; ctx.font = '14px Inter'; ctx.fillText('Velocità v(t)', ox + 20, oy - 1.2*yS);
+    ctx.fillText('Posizione s(t)', ox + xS, oy - S(1)*yS - 15);
+  }
+  draw(0.0);
+  const sld = document.getElementById('s0-slider'), val = document.getElementById('s0-val');
+  if(sld) sld.oninput = () => { const a = sld.value/10; val.innerText = a.toFixed(1); draw(a); };
+})();
+
+// 2. Spostamento (Area con segno) vs Distanza (Area assoluta)
+(function(){
+  const g=setup('g-integrale', 560, 400); if(!g)return;
+  const {ctx,w,h}=g, ox=50, oy=200, xS=80, yS=60;
+  
+  const v = x => Math.sin(1.5 * x);
+  
+  clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS); 
+  
+  ctx.beginPath();
+  for(let px = ox; px <= ox + (Math.PI/1.5)*xS; px+=1) {
+    let x = (px-ox)/xS; ctx.lineTo(px, oy - v(x)*yS);
+  }
+  ctx.lineTo(ox + (Math.PI/1.5)*xS, oy); ctx.lineTo(ox, oy); ctx.closePath();
+  ctx.fillStyle = 'rgba(5, 150, 105, 0.2)'; ctx.fill();
+
+  ctx.beginPath();
+  for(let px = ox + (Math.PI/1.5)*xS; px <= ox + (2*Math.PI/1.5)*xS; px+=1) {
+    let x = (px-ox)/xS; ctx.lineTo(px, oy - v(x)*yS);
+  }
+  ctx.lineTo(ox + (2*Math.PI/1.5)*xS, oy); ctx.lineTo(ox + (Math.PI/1.5)*xS, oy); ctx.closePath();
+  ctx.fillStyle = 'rgba(220, 38, 38, 0.2)'; ctx.fill();
+
+  plot(ctx, v, ox, oy, xS, yS, C_BLU, w, 3);
+  
+  ctx.fillStyle = C_GRN; ctx.font = 'bold 16px Inter'; ctx.fillText('+ Area', ox + 0.8*xS, oy - 20);
+  ctx.fillStyle = C_RED; ctx.fillText('- Area', ox + 2.8*xS, oy + 30);
+  ctx.fillStyle = '#374151'; ctx.font = '14px Inter'; ctx.fillText('Spostamento Netto = Somma Algebrica', 20, 30);
+  ctx.fillText('Distanza Percorsa = Somma dei Valori Assoluti', 20, 50);
+})();
+
+// 3. Analisi Grafica (Relazione v/s)
+(function(){
+  const g=setup('g-grafica', 560, 400); if(!g)return;
+  const {ctx,w,h}=g, ox=50, oy=200, xS=100, yS=60;
+  
+  const v = x => - (x - 1) * (x - 3); 
+  const s = x => -Math.pow(x,3)/3 + 2*Math.pow(x,2) - 3*x + 1.5; 
+  
+  clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS); 
+  
+  plot(ctx, v, ox, oy, xS, yS, C_BLU, w, 2);
+  plot(ctx, s, ox, oy, xS, yS, C_GRN, w, 3);
+
+  [1, 3].forEach(root => {
+    dashedLine(ctx, ox+root*xS, oy, ox+root*xS, oy-s(root)*yS, '#94a3b8');
+    dot(ctx, ox+root*xS, oy, C_BLU);
+    dot(ctx, ox+root*xS, oy-s(root)*yS, C_GRN);
+    ctx.strokeStyle = C_GRN; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(ox+(root-0.3)*xS, oy-s(root)*yS); ctx.lineTo(ox+(root+0.3)*xS, oy-s(root)*yS); ctx.stroke();
+  });
+
+  const maxV_x = 2;
+  dashedLine(ctx, ox+maxV_x*xS, oy-v(maxV_x)*yS, ox+maxV_x*xS, oy-s(maxV_x)*yS, '#94a3b8');
+  dot(ctx, ox+maxV_x*xS, oy-v(maxV_x)*yS, C_BLU);
+  dot(ctx, ox+maxV_x*xS, oy-s(maxV_x)*yS, C_GRN);
+
+  ctx.fillStyle = '#374151'; ctx.font = '14px Inter'; ctx.fillText('v(t)', ox + 2.2*xS, oy - v(2.2)*yS - 10);
+  ctx.fillText('s(t)', ox + 3.2*xS, oy - s(3.2)*yS + 20);
+  ctx.font = '12px Inter'; ctx.fillText('Flesso', ox + maxV_x*xS + 10, oy - s(maxV_x)*yS);
+})();
+
+// 4. Esercizio Statico (Prima del Modal)
+(function(){
+  const g=setup('g-esercizio-statico', 560, 400); if(!g)return;
+  const {ctx,w,h}=g, ox=50, oy=250, xS=100, yS=60;
+  
+  const v = x => 0.8 * (x - 0.7) * (x - 2.7);
+  
+  clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS); 
+  plot(ctx, v, ox, oy, xS, yS, C_BLU, w, 3);
+  
+  ctx.fillStyle = '#374151'; ctx.font = '14px Inter'; 
+  ctx.fillText('v(t)', w - 50, oy - 50);
+  
+  dot(ctx, ox+0.7*xS, oy, C_RED);
+  dot(ctx, ox+2.7*xS, oy, C_RED);
+  
+  ctx.fillText('t=0.7', ox+0.7*xS - 20, oy + 20);
+  ctx.fillText('t=2.7', ox+2.7*xS - 20, oy + 20);
+})();
+
+
+// ══════════════════════════════════════════
+// MODALE E DIMOSTRAZIONE INTERATTIVA
+// ══════════════════════════════════════════
+const dataSvolgimento = {
+  steps: [
+    {
+      title: "Step 1: Direzione del Moto",
+      text: "La regola d'oro dice: se \\(v > 0\\) l'oggetto si muove verso destra (posizione crescente); se \\(v < 0\\) si muove verso sinistra (posizione decrescente).<br><br>Dal grafico di \\(v(t)\\):<br>\\(v > 0\\) negli intervalli \\([0, 0.7)\\) e \\((2.7, 4]\\) $\\implies$ Moto verso <strong>Destra</strong>.<br>\\(v < 0\\) nell'intervallo \\((0.7, 2.7)\\) $\\implies$ Moto verso <strong>Sinistra</strong>.",
+      caption: "Aree colorate per indicare il segno della velocità.",
+      draw: (ctx, w, h, ox, oy, xS, yS, v, S) => {
+        ctx.beginPath(); for(let px=ox; px<=ox+0.7*xS; px++){ ctx.lineTo(px, oy-v((px-ox)/xS)*yS); } ctx.lineTo(ox+0.7*xS, oy); ctx.closePath(); ctx.fillStyle = 'rgba(5, 150, 105, 0.2)'; ctx.fill();
+        ctx.beginPath(); for(let px=ox+2.7*xS; px<=w; px++){ ctx.lineTo(px, oy-v((px-ox)/xS)*yS); } ctx.lineTo(w, oy); ctx.lineTo(ox+2.7*xS, oy); ctx.closePath(); ctx.fill();
+        
+        ctx.beginPath(); for(let px=ox+0.7*xS; px<=ox+2.7*xS; px++){ ctx.lineTo(px, oy-v((px-ox)/xS)*yS); } ctx.lineTo(ox+2.7*xS, oy); ctx.closePath(); ctx.fillStyle = 'rgba(220, 38, 38, 0.2)'; ctx.fill();
+
+        plot(ctx, v, ox, oy, xS, yS, C_BLU, w, 3);
+        ctx.fillStyle = C_GRN; ctx.font = 'bold 16px Inter'; ctx.fillText("Destra", ox+0.1*xS, oy-30); ctx.fillText("Destra", ox+3.2*xS, oy-30);
+        ctx.fillStyle = C_RED; ctx.fillText("Sinistra", ox+1.3*xS, oy+30);
+      }
+    },
+    {
+      title: "Step 2: Spostamento Netto",
+      text: "Vogliamo stimare lo spostamento nei primi 4 secondi: \\( s(4) - s(0) = \\int_0^4 v(t)dt \\).<br><br>Dal grafico si stima che l'area positiva (sopra l'asse) sia maggiore dell'area negativa (sotto l'asse). La formula del punto medio con 4 suddivisioni ci dà un valore approssimato di \\(1.6\\) m.<br><br>Essendo l'integrale totale positivo, la posizione a \\(t=4\\) sarà più a destra di quella iniziale.",
+      caption: "L'integrale definito calcola la somma algebrica delle aree.",
+      draw: (ctx, w, h, ox, oy, xS, yS, v, S) => {
+        ctx.fillStyle = 'rgba(37, 99, 235, 0.15)';
+        for(let i=0; i<4; i++) {
+          let mid = i + 0.5; let hVal = v(mid);
+          ctx.fillRect(ox + i*xS, oy - hVal*yS, xS, hVal*yS);
+          ctx.strokeStyle = C_BLU; ctx.strokeRect(ox + i*xS, oy - hVal*yS, xS, hVal*yS);
+          dot(ctx, ox+mid*xS, oy-hVal*yS, C_RED);
+        }
+        plot(ctx, v, ox, oy, xS, yS, C_BLU, w, 3);
+        ctx.fillStyle = '#374151'; ctx.font = '14px Inter'; ctx.fillText("Area = 1.6 m", ox + 3.0*xS, oy + 50);
+      }
+    },
+    {
+      title: "Step 3: Punti Notevoli",
+      text: "Troviamo le caratteristiche della funzione \\(s(t)\\):<br><br>1. In \\(t=0.7\\) la velocità è nulla e passa da positiva a negativa: \\(s(t)\\) avrà un <strong>Punto di Massimo Locale</strong>.<br>2. In \\(t=2.7\\) passa da negativa a positiva: \\(s(t)\\) avrà un <strong>Punto di Minimo Locale</strong>.<br>3. In \\(t=1.7\\) la velocità ha un punto di minimo: la concavità di \\(s(t)\\) cambia da concava (\\(\\cap\\)) a convessa (\\(\\cup\\)). C'è un <strong>Punto di Flesso</strong>.",
+      caption: "Ogni caratteristica della derivata modella la forma della primitiva.",
+      draw: (ctx, w, h, ox, oy, xS, yS, v, S) => {
+        plot(ctx, v, ox, oy, xS, yS, 'rgba(37, 99, 235, 0.4)', w, 3);
+        plot(ctx, S, ox, oy, xS, yS, C_GRN, w, 3);
+        
+        [0.7, 2.7].forEach(root => {
+          dashedLine(ctx, ox+root*xS, oy, ox+root*xS, oy-S(root)*yS, '#cbd5e1');
+          dot(ctx, ox+root*xS, oy-S(root)*yS, C_RED);
+        });
+        
+        dashedLine(ctx, ox+1.7*xS, oy-v(1.7)*yS, ox+1.7*xS, oy-S(1.7)*yS, '#cbd5e1');
+        dot(ctx, ox+1.7*xS, oy-S(1.7)*yS, C_YLW);
+        
+        ctx.fillStyle = C_RED; ctx.font = '14px Inter'; ctx.fillText("Max", ox+0.7*xS - 15, oy-S(0.7)*yS - 15);
+        ctx.fillText("Min", ox+2.7*xS - 15, oy-S(2.7)*yS + 25);
+        ctx.fillStyle = C_YLW; ctx.fillText("Flesso", ox+1.7*xS + 10, oy-S(1.7)*yS);
+      }
+    },
+    {
+      title: "Step 4: Grafico Qualitativo di s(t)",
+      text: "Usando tutte queste informazioni, tracciamo il grafico partendo dalla condizione iniziale fornita: \\(s(0) = -1\\).<br><br>Il grafico parte da -1, sale (v>0) fino a un massimo locale in \\(t=0.7\\), poi scende (v<0) cambiando concavità nel flesso in \\(t=1.7\\), fino a raggiungere un minimo in \\(t=2.7\\), per poi risalire. A \\(t=4\\) si troverà a quota \\(-1 + 1.6 = 0.6\\) metri.",
+      caption: "Grafico qualitativo finale della posizione nel tempo.",
+      draw: (ctx, w, h, ox, oy, xS, yS, v, S) => {
+        plot(ctx, S, ox, oy, xS, yS, C_GRN, w, 4);
+        
+        dot(ctx, ox, oy-S(0)*yS, C_RED);
+        ctx.fillStyle = C_RED; ctx.font = 'bold 14px Inter'; ctx.fillText("Partenza: s(0) = -1", ox + 15, oy-S(0)*yS - 10);
+        
+        dot(ctx, ox+4*xS, oy-S(4)*yS, C_BLU);
+        ctx.fillStyle = C_BLU; ctx.fillText("Fine: s(4) = 0.6", ox+4*xS - 110, oy-S(4)*yS - 10);
+        
+        dashedLine(ctx, ox, oy-S(4)*yS, ox+4*xS, oy-S(4)*yS, C_BLU);
+      }
+    }
+  ]
+};
+
+function openProofModal() {
+  const modal = document.getElementById('proof-modal');
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  
+  const container = document.getElementById('proof-steps-container');
+  container.innerHTML = dataSvolgimento.steps.map((step, idx) => `
+    <div class="step-card ${idx === 0 ? 'active' : ''}" onclick="setProofStep(${idx})" id="p-step-${idx}">
+      <h4>${step.title}</h4>
+      <div class="step-text">${step.text}</div>
+    </div>
+  `).join('');
+  
+  if (window.MathJax) {
+    MathJax.typesetPromise([container]).then(() => {
+      setTimeout(() => setProofStep(0), 50);
+    }).catch(err => console.log(err));
+  } else {
+    setTimeout(() => setProofStep(0), 50);
+  }
+}
+
+function closeProofModal() {
+  document.getElementById('proof-modal').classList.remove('open');
+  document.body.style.overflow = 'auto';
+}
+
+function setProofStep(idx) {
+  document.querySelectorAll('.step-card').forEach((card, i) => {
+    card.classList.toggle('active', i === idx);
+    if(i === idx) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  
+  const captionEl = document.getElementById('proof-caption');
+  if(captionEl) {
+    captionEl.innerHTML = dataSvolgimento.steps[idx].caption;
+    if (window.MathJax) MathJax.typesetPromise([captionEl]).catch(()=>{});
+  }
+  
+  const g = setup('g-proof', 700, 450); 
+  if(!g) return;
+  const {ctx, w, h} = g;
+  
+  const ox = 50, oy = 250, xS = 140, yS = 60;
+  
+  const v = x => 0.8 * (x - 0.7) * (x - 2.7);
+  const S_base = x => 0.8 * (Math.pow(x,3)/3 - 1.7*Math.pow(x,2) + 1.89*x);
+  const C = -1 - S_base(0); 
+  const S = x => S_base(x) + C;
+  
+  clear(ctx, w, h);
+  drawAxes(ctx, ox, oy, w, h, xS, yS);
+  dataSvolgimento.steps[idx].draw(ctx, w, h, ox, oy, xS, yS, v, S);
+}
+</script>
+
+<script>
+  (function() {
+    
+// ── SCROLL SPY ──
+(function() {
+  const spySections = document.querySelectorAll('.spy-section');
+  const navLinks = document.querySelectorAll('.nav-node');
+  let clickLock = false;
+  let lockTimer;
+
+  // When a nav link is clicked, immediately highlight it and lock the spy
+  navLinks.forEach(link => {
+    link.addEventListener('click', function(e) {
+      clickLock = true;
+      navLinks.forEach(l => l.classList.remove('active'));
+      this.classList.add('active');
+      clearTimeout(lockTimer);
+      lockTimer = setTimeout(() => { clickLock = false; }, 1200);
+    });
+  });
+
+  // On scroll, detect which section is in view (unless click-locked)
+  window.addEventListener('scroll', () => {
+    if (clickLock) return;
+
+    let current = '';
+    spySections.forEach(sec => {
+      const rect = sec.getBoundingClientRect();
+      if (rect.top <= window.innerHeight / 2.5) {
+        current = sec.getAttribute('id');
+      }
+    });
+
+    // Bottom of page override
+    if ((window.innerHeight + Math.round(window.scrollY)) >= document.documentElement.scrollHeight - 10) {
+      if (spySections.length > 0) {
+        current = spySections[spySections.length - 1].getAttribute('id');
+      }
+    }
+    // Top of page override
+    if (window.scrollY <= 10 && spySections.length > 0) {
+      current = spySections[0].getAttribute('id');
+    }
+
+    if (current) {
+      navLinks.forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('href') === '#' + current) {
+          link.classList.add('active');
+        }
+      });
+    }
+  });
+})();
+
+// Check if the button already exists
+    if (!document.getElementById('back-to-hub-btn')) {
+      const btn = document.createElement('a');
+      btn.id = 'back-to-hub-btn';
+      btn.href = 'index.html';
+      btn.innerHTML = '🏠 Torna all\'Hub';
+      btn.style.position = 'fixed';
+      btn.style.bottom = '20px';
+      btn.style.right = '20px';
+      btn.style.backgroundColor = '#8b5cf6'; // Purple primary
+      btn.style.color = '#ffffff';
+      btn.style.padding = '12px 20px';
+      btn.style.borderRadius = '50px';
+      btn.style.textDecoration = 'none';
+      btn.style.fontFamily = 'Inter, sans-serif';
+      btn.style.fontWeight = '600';
+      btn.style.fontSize = '14px';
+      btn.style.boxShadow = '0 4px 15px rgba(139, 92, 246, 0.4)';
+      btn.style.zIndex = '999999';
+      btn.style.transition = 'all 0.3s ease';
+      
+      btn.onmouseenter = function() {
+        btn.style.transform = 'translateY(-3px)';
+        btn.style.boxShadow = '0 8px 25px rgba(139, 92, 246, 0.6)';
+      };
+      btn.onmouseleave = function() {
+        btn.style.transform = 'translateY(0)';
+        btn.style.boxShadow = '0 4px 15px rgba(139, 92, 246, 0.4)';
+      };
+      
+      document.body.appendChild(btn);
+    }
+  })();
+</script>
+</body>
+
+</html>

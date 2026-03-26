@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analisi Matematica — Appunti</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Source+Sans+3:wght@300;400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-main: #ffffff;
+    --bg-panel: #f9fafb;
+    --bg-card: #ffffff;
+    --text-main: #374151;
+    --text-heading: #111827;
+    --text-muted: #6b7280;
+    --border: #e5e7eb;
+    
+    --c-primary: #2563eb;   
+    --c-success: #059669;   
+    --c-danger: #dc2626;    
+    --c-warning: #d97706;   
+    --c-purple: #7c3aed;    
+    --c-note: #fef08a;      
+    
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Source Sans 3', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 16px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 2rem 2rem 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow);
+  }
+  header h1 {
+    font-family: 'Lora', serif;
+    font-size: 1.5rem;
+    color: var(--accent);
+    letter-spacing: -0.01em;
+  }
+  header p { color: var(--muted); font-size: 0.9rem; margin-top: 0.2rem; }
+
+  /* ── NAV ── */
+  nav {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+  }
+  nav a {
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 0.3rem 0.75rem;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+  nav a:hover { background: var(--accent); color: white; border-color: var(--accent); }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* ── SECTION ── */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 2.5rem;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .section-header {
+    padding: 1.4rem 1.8rem 1.2rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  .section-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: white;
+    background: var(--accent);
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+    flex-shrink: 0;
+    margin-top: 0.3rem;
+  }
+  .section-header h2 {
+    font-family: 'Lora', serif;
+    font-size: 1.25rem;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .section-header .sub { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+  .section-body { padding: 1.6rem 1.8rem; }
+
+  /* ── CONTENT BLOCKS ── */
+  .def-block, .thm-block, .note-block, .ex-block {
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+    margin: 1.2rem 0;
+    border-left: 3px solid;
+  }
+  .def-block { background: #f0f5ff; border-color: var(--accent); }
+  .thm-block { background: #fff5f0; border-color: var(--accent2); }
+  .note-block { background: #f5fff5; border-color: var(--accent3); }
+  .ex-block   { background: #faf5ff; border-color: var(--accent4); }
+
+  .block-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+  .def-block .block-label  { color: var(--accent); }
+  .thm-block .block-label  { color: var(--accent2); }
+  .note-block .block-label { color: var(--accent3); }
+  .ex-block .block-label   { color: var(--accent4); }
+
+  /* ── FORMULA ── */
+  .formula {
+    background: var(--formula-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.9rem 1.2rem;
+    margin: 0.8rem 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    text-align: center;
+    line-height: 1.8;
+  }
+  .formula.highlighted {
+    background: var(--highlight);
+    border-color: var(--highlight-border);
+  }
+
+  /* ── CANVAS GRAPHS ── */
+  .graph-wrap {
+    background: var(--formula-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.8rem;
+    margin: 1rem 0;
+    text-align: center;
+  }
+  .graph-wrap canvas { display: block; margin: 0 auto; }
+  .graph-caption {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+    font-style: italic;
+  }
+
+  /* ── GRID ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 0.8rem 0; }
+  @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  /* ── TAGS ── */
+  .tag {
+    display: inline-block;
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.15rem 0.6rem;
+    border-radius: 20px;
+    margin: 0.15rem 0.1rem;
+  }
+  .tag.red   { background: #fff0f0; color: #c0392b; }
+  .tag.green { background: #f0fff4; color: #27ae60; }
+  .tag.purple{ background: #f9f0ff; color: #8e44ad; }
+
+  p + p { margin-top: 0.6rem; }
+  ul { padding-left: 1.4rem; margin: 0.5rem 0; }
+  li { margin: 0.3rem 0; }
+  strong { font-weight: 600; }
+  em { font-style: italic; }
+
+  /* ── TABLE ── */
+  table { width: 100%; border-collapse: collapse; margin: 0.8rem 0; font-size: 0.9rem; }
+  th { background: var(--formula-bg); font-weight: 600; text-align: left; padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border); }
+  td { padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: #fafaf8; }
+
+  /* ── DIVIDER ── */
+  hr { border: none; border-top: 1px solid var(--border); margin: 1.2rem 0; }
+
+  /* ── SCROLL TARGET OFFSET ── */
+  .anchor { scroll-margin-top: 120px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📐 Analisi Matematica — Appunti del Corso</h1>
+  <p>Lezioni 1 · 2 · 3 · 6 · 7 · 8 · 9 · 10 · 11 — ordinate per argomento</p>
+  <nav>
+    <a href="#derivata">Derivata</a>
+    <a href="#cinematica">Cinematica</a>
+    <a href="#primitive">Primitive</a>
+    <a href="#intorni">Intorni</a>
+    <a href="#limiti">Limiti</a>
+    <a href="#teoremi-limiti">Teoremi sui Limiti</a>
+    <a href="#continuita">Continuità</a>
+    <a href="#derivabilita">Derivabilità</a>
+    <a href="#lagrange">Lagrange</a>
+    <a href="#convessita">Convessità</a>
+  </nav>
+</header>
+
+<div class="container">
+
+<!-- ══════════════════════════════════════════
+     1. DERIVATA
+══════════════════════════════════════════ -->
+<div class="section anchor" id="derivata">
+  <div class="section-header">
+    <span class="section-num">L1</span>
+    <div>
+      <h2>La Derivata — Pendenza e Tasso di Variazione</h2>
+      <div class="sub">Lezione 1 · Concetto fondamentale</div>
+    </div>
+  </div>
+  <div class="section-body">
+
+    <p>Immagina di voler sapere <strong>quanto velocemente</strong> cresce una funzione in un punto. L'idea è semplice: prendiamo due punti, calcoliamo la pendenza della retta che li unisce (il <em>quoziente di Newton</em>), e poi avviciniamo i due punti finché coincidono.</p>
+
+    <div class="formula">
+      m = [f(x₁) − f(x₀)] / (x₁ − x₀) = [f(x₀ + Δx) − f(x₀)] / Δx
+    </div>
+
+    <p>Man mano che <strong>Δx → 0</strong> (cioè x₁ → x₀):</p>
+    <ul>
+      <li>La retta secante si avvicina alla <strong>retta tangente</strong> a f in x₀</li>
+      <li>Il quoziente di Newton si avvicina alla <strong>pendenza della tangente</strong></li>
+    </ul>
+
+    <div class="def-block">
+      <div class="block-label">Definizione — Derivata</div>
+      Si dice <strong>pendenza (derivata) di f in x₀</strong> il numero:
+      <div class="formula highlighted">
+        f'(x₀) = lim<sub>Δx→0</sub>  [f(x₀ + Δx) − f(x₀)] / Δx
+      </div>
+      Questo limite, se esiste finito, si chiama <strong>derivata di f in x₀</strong>.
+    </div>
+
+    <div class="graph-wrap">
+      <canvas id="g-derivata" width="500" height="240"></canvas>
+      <div class="graph-caption">La retta secante (verde) tende alla tangente (arancio) mentre Δx → 0</div>
+    </div>
+
+    <div class="note-block">
+      <div class="block-label">Interpretazione geometrica</div>
+      f'(x₀) è la <strong>pendenza della retta tangente</strong> al grafico di f nel punto (x₀, f(x₀)).
+      Se f'(x₀) &gt; 0 la funzione è crescente in quel punto; se f'(x₀) &lt; 0 è decrescente.
+    </div>
+
+    <p>Per stimare il tasso di variazione istantaneo <strong>dal grafico</strong>: traccio la tangente nel punto e ne calcolo la pendenza leggendo due punti su di essa.</p>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     2. CINEMATICA
+══════════════════════════════════════════ -->
+<div class="section anchor" id="cinematica">
+  <div class="section-header">
+    <span class="section-num">L2–L3</span>
+    <div>
+      <h2>Cinematica del Punto Materiale</h2>
+      <div class="sub">Lezioni 2 e 3 · Posizione, velocità e spazio percorso</div>
+    </div>
+  </div>
+  <div class="section-body">
+
+    <p>La derivata ha un'interpretazione fisica bellissima nella cinematica. Sia <strong>s(t)</strong> la posizione di un punto materiale lungo una retta all'istante t.</p>
+
+    <div class="grid-2">
+      <div class="def-block">
+        <div class="block-label">Posizione s(t)</div>
+        s &gt; 0 → punto a destra dell'origine<br>
+        s &lt; 0 → punto a sinistra dell'origine
+      </div>
+      <div class="def-block">
+        <div class="block-label">Velocità v(t) = s'(t)</div>
+        v &gt; 0 → moto verso destra<br>
+        v &lt; 0 → moto verso sinistra<br>
+        v = 0 → punto fermo (istantaneamente)
+      </div>
+    </div>
+
+    <div class="graph-wrap">
+      <canvas id="g-cinematica" width="500" height="220"></canvas>
+      <div class="graph-caption">Grafico di s(t): crescente quando v &gt; 0, decrescente quando v &lt; 0</div>
+    </div>
+
+    <div class="note-block">
+      <div class="block-label">Leggere s(t) da v(t)</div>
+      <ul>
+        <li>Dove v(t) &gt; 0 → s(t) è <strong>crescente</strong> (moto verso dx)</li>
+        <li>Dove v(t) &lt; 0 → s(t) è <strong>decrescente</strong> (moto verso sx)</li>
+        <li>Dove v(t) ha il massimo → s(t) ha un <strong>punto di flesso</strong></li>
+        <li>Dove v(t) = 0 → s(t) ha un <strong>massimo o minimo locale</strong></li>
+      </ul>
+    </div>
+
+    <div class="thm-block">
+      <div class="block-label">Il problema inverso</div>
+      Data v(t), non si può risalire <em>univocamente</em> a s(t) senza conoscere la <strong>posizione iniziale s(0)</strong>. Tutte le funzioni s(t) + c (con c ∈ ℝ) hanno la stessa velocità.
+    </div>
+
+    <div class="ex-block">
+      <div class="block-label">Esempio</div>
+      Con S(0) = 2 e il grafico di v(t) che è positiva su [0, 1.5] e negativa su [1.5, 2]:
+      <ul>
+        <li>s(t) parte da 2, cresce fino a t = 1.5 (massimo), poi decresce</li>
+        <li>La <strong>s è convessa</strong> dove v è crescente, concava dove v è decrescente</li>
+        <li>Non sappiamo il valore esatto del massimo senza calcolare l'area sotto v(t)</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     3. PRIMITIVE
+══════════════════════════════════════════ -->
+<div class="section anchor" id="primitive">
+  <div class="section-header">
+    <span class="section-num">L3</span>
+    <div>
+      <h2>Primitive e Funzioni Antiderivate</h2>
+      <div class="sub">Lezione 3 · Teorema di caratterizzazione</div>
+    </div>
+  </div>
+  <div class="section-body">
+
+    <div class="def-block">
+      <div class="block-label">Definizione — Primitiva</div>
+      Data f : (a,b) → ℝ, si dice che <strong>F è una primitiva di f</strong> se F'(x) = f(x) per ogni x ∈ (a,b).
+    </div>
+
+    <p>Esempio classico: g(x) = x² è una primitiva di f(x) = 2x. Ma anche g(x) + 3, g(x) − 7, ecc. Tutte le traslate verticali di g hanno la stessa derivata!</p>
+
+    <div class="graph-wrap">
+      <canvas id="g-primitive" width="500" height="200"></canvas>
+      <div class="graph-caption">g(x) = x², g(x)+c₁, g(x)+c₂ hanno tutte la stessa derivata f(x) = 2x</div>
+    </div>
+
+    <div class="thm-block">
+      <div class="block-label">Teorema — Caratterizzazione delle primitive</div>
+      Sia f : (a,b) → ℝ. Allora:
+      <ul>
+        <li>Se g è una primitiva di f ⟹ g + c è una primitiva di f, per ogni c ∈ ℝ</li>
+        <li>Se g₁ e g₂ sono entrambe primitive di f ⟹ esiste c ∈ ℝ tale che g₁(x) = g₂(x) + c per ogni x</li>
+      </ul>
+      <div class="formula highlighted">
+        Tutte le primitive di f differiscono solo per una costante additiva.
+      </div>
+    </div>
+
+    <div class="note-block">
+      <div class="block-label">In termini cinematici</div>
+      Data v(t), non si può risalire univocamente a s(t): serve conoscere la <strong>posizione iniziale</strong> (condizione iniziale). Questo è il problema teorico che sarà risolto dall'<em>integrale definito</em>.
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     4. INTORNI
+══════════════════════════════════════════ -->
+<div class="section anchor" id="intorni">
+  <div class="section-header">
+    <span class="section-num">L6</span>
+    <div>
+      <h2>Intorni sulla Retta Reale Estesa</h2>
+      <div class="sub">Lezione 6 · Linguaggio per parlare dei limiti</div>
+    </div>
+  </div>
+  <div class="section-body">
+
+    <div class="def-block">
+      <div class="block-label">Definizione — Retta reale estesa</div>
+      <div class="formula">ℝ̄ = ℝ ∪ {−∞} ∪ {+∞}</div>
+      Si aggiungono i "punti all'infinito" per poter parlare di limiti a ±∞.
+    </div>
+
+    <div class="grid-2">
+      <div class="def-block">
+        <div class="block-label">Intorno di +∞</div>
+        <div class="formula">I<sub>a</sub>(+∞) = (a, +∞)   con a ∈ ℝ</div>
+        Tutti i numeri maggiori di a.
+      </div>
+      <div class="def-block">
+        <div class="block-label">Intorno di −∞</div>
+        <div class="formula">I<sub>a</sub>(−∞) = (−∞, a)   con a ∈ ℝ</div>
+        Tutti i numeri minori di a.
+      </div>
+    </div>
+
+    <div class="def-block">
+      <div class="block-label">Intorno di un punto c ∈ ℝ</div>
+      Un intorno di c è un intervallo aperto (c−δ, c+δ) con δ &gt; 0, cioè:
+      <div class="formula">I<sub>δ</sub>(c) = { x ∈ ℝ : |x − c| &lt; δ }</div>
+    </div>
+
+    <div class="note-block">
+      <div class="block-label">Perché servono gli intorni?</div>
+      Gli intorni permettono di esprimere il concetto di "x vicino a c" in modo preciso. Un intorno di c è un insieme che contiene tutti i punti abbastanza vicini a c.
+      <br><br>
+      Si dice che una proprietà è vera <strong>definitivamente per x → c</strong> se esiste un intorno di c (tolto c) in cui la proprietà vale.
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     5. LIMITI — DEFINIZIONE
+══════════════════════════════════════════ -->
+<div class="section anchor" id="limiti">
+  <div class="section-header">
+    <span class="section-num">L6–L7</span>
+    <div>
+      <h2>Definizione di Limite</h2>
+      <div class="sub">Lezioni 6 e 7 · Definizione ε-δ e casi all'infinito</div>
+    </div>
+  </div>
+  <div class="section-body">
+
+    <div class="def-block">
+      <div class="block-label">Definizione — Limite finito in un punto</div>
+      Sia f : I<sub>δ</sub>(c) \ {c} → ℝ e ℓ ∈ ℝ. Si dice che <strong>f ha limite ℓ per x → c</strong> e si scrive
+      <div class="formula highlighted">lim<sub>x→c</sub> f(x) = ℓ</div>
+      se: <strong>∀ε &gt; 0  ∃δ &gt; 0 : 0 &lt; |x − c| &lt; δ  ⟹  |f(x) − ℓ| &lt; ε</strong>
+      <br><br>
+      Con gli intorni: ∀ε &gt; 0  ∃δ &gt; 0 : x ∈ I<sub>δ</sub>(c) \ {c}  ⟹  f(x) ∈ I<sub>ε</sub>(ℓ)
+    </div>
+
+    <div class="graph-wrap">
+      <canvas id="g-limite" width="500" height="220"></canvas>
+      <div class="graph-caption">Per ogni fascia ε intorno a ℓ, esiste una fascia δ intorno a c che "funziona"</div>
+    </div>
+
+    <div class="note-block">
+      <div class="block-label">Osservazione fondamentale</div>
+      Il limite <strong>non vede</strong> il comportamento di f in x = c. Conta solo il comportamento di f per x <em>vicino</em> a c (ma x ≠ c). Quindi il limite esiste ugualmente se f:
+      <ul>
+        <li>Non è definita in x = c</li>
+        <li>È definita in x = c ma f(c) ≠ ℓ</li>
+        <li>È definita in x = c con f(c) = ℓ (caso "bello")</li>
+      </ul>
+    </div>
+
+    <hr>
+
+    <h3 style="font-family:'Lora',serif; margin: 1rem 0 0.5rem; font-size:1.05rem;">Limiti Infiniti (in un punto)</h3>
+
+    <div class="def-block">
+      <div class="block-label">Limite = +∞ in un punto</div>
+      <div class="formula">lim<sub>x→c</sub> f(x) = +∞</div>
+      se: <strong>∀M &gt; 0  ∃δ &gt; 0 : 0 &lt; |x − c| &lt; δ  ⟹  f(x) &gt; M</strong>
+      <br>Quando accade questo (o lim = −∞), la retta x = c è un <strong>asintoto verticale</strong> per f.
+    </div>
+
+    <div class="ex-block">
+      <div class="block-label">Esempio — Asintoto verticale</div>
+      f(x) = 1/x:
+      <div class="formula">lim<sub>x→0⁺</sub> 1/x = +∞ &nbsp;&nbsp;&nbsp; lim<sub>x→0⁻</sub> 1/x = −∞</div>
+      Quindi x = 0 è asintoto verticale per f(x) = 1/x.
+    </div>
+
+    <hr>
+
+    <h3 style="font-family:'Lora',serif; margin: 1rem 0 0.5rem; font-size:1.05rem;">Limiti all'Infinito</h3>
+
+    <div class="def-block">
+      <div class="block-label">Limite finito per x → +∞</div>
+      <div class="formula">lim<sub>x→+∞</sub> f(x) = ℓ</div>
+      se: <strong>∀ε &gt; 0  ∃N &gt; 0 : x &gt; N  ⟹  |f(x) − ℓ| &lt; ε</strong>
+      <br>In tal caso la retta y = ℓ è <strong>asintoto orizzontale (destro)</strong> per f.
+    </div>
+
+    <div class="def-block">
+      <div class="block-label">Limite infinito per x → +∞</div>
+      <div class="formula">lim<sub>x→+∞</sub> f(x) = +∞</div>
+      se: <strong>∀M &gt; 0  ∃N &gt; 0 : x &gt; N  ⟹  f(x) &gt; M</strong>
+    </div>
+
+    <div class="graph-wrap">
+      <canvas id="g-asintoti" width="500" height="200"></canvas>
+      <div class="graph-caption">Asintoto orizzontale y = ℓ (a destra), asintoto verticale x = c</div>
+    </div>
+
+    <div class="note-block">
+      <div class="block-label">Limiti destro e sinistro</div>
+      A volte è utile distinguere il limite <strong>da destra</strong> (x → c⁺, cioè x &gt; c) dal limite <strong>da sinistra</strong> (x → c⁻, cioè x &lt; c). Il limite esiste ⟺ i due limiti laterali esistono e coincidono.
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     6. TEOREMI SUI LIMITI
+══════════════════════════════════════════ -->
+<div class="section anchor" id="teoremi-limiti">
+  <div class="section-header">
+    <span class="section-num">L7–L8</span>
+    <div>
+      <h2>Teoremi sui Limiti</h2>
+      <div class="sub">Lezioni 7 e 8 · Algebra dei limiti, confronto, monotonia</div>
+    </div>
+  </div>
+  <div class="section-body">
+
+    <div class="thm-block">
+      <div class="block-label">Algebra dei limiti</div>
+      Se lim<sub>x→c</sub> f(x) = ℓ e lim<sub>x→c</sub> g(x) = m, allora:
+      <div class="formula">
+        lim [f(x) + g(x)] = ℓ + m<br>
+        lim [f(x) · g(x)] = ℓ · m<br>
+        lim [f(x) / g(x)] = ℓ / m &nbsp; (se m ≠ 0)
+      </div>
+    </div>
+
+    <div class="thm-block">
+      <div class="block-label">Forme indeterminate</div>
+      Non si può stabilire a priori il risultato di:
+      <div class="formula">[+∞ − ∞] &nbsp;·&nbsp; [+∞/+∞] &nbsp;·&nbsp; [0 · (+∞)] &nbsp;·&nbsp; [0/0]</div>
+      Queste si chiamano <strong>forme indeterminate</strong> e richiedono tecniche specifiche.
+    </div>
+
+    <hr>
+
+    <div class="thm-block">
+      <div class="block-label">1° Teorema della permanenza del segno</div>
+      Se lim<sub>x→c</sub> f(x) = ℓ, allora:
+      <ul>
+        <li>Se ℓ &gt; 0 (o ℓ = +∞) ⟹ f(x) &gt; 0 <strong>definitivamente</strong> per x → c</li>
+        <li>Se ℓ &lt; 0 (o ℓ = −∞) ⟹ f(x) &lt; 0 definitivamente per x → c</li>
+      </ul>
+      <em>Nota: se f(x) ≥ 0 definitivamente, non si può dire lim f(x) &gt; 0 (potrebbe essere 0). Per es. f(x) = x² ≥ 0 ovunque ma lim<sub>x→0</sub> f = 0.</em>
+    </div>
+
+    <div class="thm-block">
+      <div class="block-label">Teorema del confronto (limiti finiti) — "dei Carabinieri"</div>
+      Siano f, g, h tali che f(x) ≤ g(x) ≤ h(x) in un intorno di c, e
+      <div class="formula">lim<sub>x→c</sub> f(x) = lim<sub>x→c</sub> h(x) = ℓ</div>
+      Allora <strong>lim<sub>x→c</sub> g(x) = ℓ</strong>.
+
+      <div class="ex-block" style="margin-top:0.8rem;">
+        <div class="block-label">Esempio celebre</div>
+        Per x &gt; 0: −1/x ≤ sin(x)/x ≤ 1/x, e lim<sub>x→+∞</sub> ±1/x = 0
+        <div class="formula">⟹ lim<sub>x→+∞</sub> sin(x)/x = 0</div>
+      </div>
+    </div>
+
+    <hr>
+
+    <h3 style="font-family:'Lora',serif; margin: 1rem 0 0.5rem; font-size:1.05rem;">Esistenza e Non-Esistenza del Limite</h3>
+
+    <div class="note-block">
+      <div class="block-label">Quando il limite NON esiste?</div>
+      <ul>
+        <li>I limiti sinistro e destro esistono ma sono <strong>diversi</strong> → f ha un <em>salto</em> in c</li>
+        <li>f <strong>oscilla</strong> infinitamente vicino a c (es. sin(1/x) per x → 0)</li>
+        <li>Il limite è ±∞ (limite infinito)</li>
+      </ul>
+    </div>
+
+    <div class="thm-block">
+      <div class="block-label">Teorema di esistenza del limite per funzioni monotone</div>
+      Sia f : (a, +∞) → ℝ monotona. Allora lim<sub>x→+∞</sub> f(x) = ℓ ∈ ℝ̄ esiste sempre. In particolare:
+      <ul>
+        <li>f crescente e sup-limitata ⟹ ℓ ∈ ℝ con ℓ ≤ sup f</li>
+        <li>f crescente e non sup-limitata ⟹ ℓ = +∞</li>
+        <li>f decrescente e inf-limitata ⟹ ℓ ∈ ℝ con ℓ ≥ inf f</li>
+        <li>f decrescente e non inf-limitata ⟹ ℓ = −∞</li>
+      </ul>
+    </div>
+
+    <div class="def-block">
+      <div class="block-label">Funzioni monotone — definizioni</div>
+      f : I → ℝ si dice:
+      <table>
+        <tr><th>Tipo</th><th>Condizione</th></tr>
+        <tr><td>Monotona crescente</td><td>x₁ &lt; x₂ ⟹ f(x₁) ≤ f(x₂)</td></tr>
+        <tr><td>Strettamente crescente</td><td>x₁ &lt; x₂ ⟹ f(x₁) &lt; f(x₂)</td></tr>
+        <tr><td>Monotona decrescente</td><td>x₁ &lt; x₂ ⟹ f(x₁) ≥ f(x₂)</td></tr>
+        <tr><td>Limitata inferiormente</td><td>∃b ∈ ℝ t.c. f(x) ≥ b ∀x ∈ I</td></tr>
+        <tr><td>Limitata superiormente</td><td>∃B ∈ ℝ t.c. f(x) ≤ B ∀x ∈ I</td></tr>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     7. CONTINUITÀ
+══════════════════════════════════════════ -->
+<div class="section anchor" id="continuita">
+  <div class="section-header">
+    <span class="section-num">L9</span>
+    <div>
+      <h2>Continuità</h2>
+      <div class="sub">Lezione 9 · Definizione, esempi, proprietà</div>
+    </div>
+  </div>
+  <div class="section-body">
+
+    <div class="def-block">
+      <div class="block-label">Definizione — Continuità in un punto</div>
+      Sia I intervallo e f : I → ℝ. Si dice che <strong>f è continua in c ∈ I</strong> se:
+      <div class="formula highlighted">lim<sub>x→c</sub> f(x) = f(c)</div>
+      Cioè: il limite esiste, f è definita in c, e il valore coincide con il limite.
+    </div>
+
+    <div class="note-block">
+      <div class="block-label">Precisazione per gli estremi di un intervallo [a,b]</div>
+      Per la continuità in a si richiede lim<sub>x→a⁺</sub> f(x) = f(a);<br>
+      per la continuità in b si richiede lim<sub>x→b⁻</sub> f(x) = f(b).
+    </div>
+
+    <div class="graph-wrap">
+      <canvas id="g-continuita" width="500" height="180"></canvas>
+      <div class="graph-caption">Sinistra: f non continua (salto). Centro: continua. Destra: discontinuità rimovibile</div>
+    </div>
+
+    <div class="thm-block">
+      <div class="block-label">Discontinuità rimovibile</div>
+      Se lim<sub>x→c</sub> f(x) = ℓ esiste ma f(c) ≠ ℓ (o f non è definita in c), allora è possibile "prolungare" f per continuità:
+      <div class="formula">f̃(x) = { f(x) se x ≠ c ; ℓ se x = c }</div>
+    </div>
+
+    <hr>
+
+    <h3 style="font-family:'Lora',serif; margin: 1rem 0 0.5rem; font-size:1.05rem;">Funzioni Continue</h3>
+
+    <div class="note-block">
+      <div class="block-label">① Continuità delle funzioni elementari</div>
+      Le funzioni elementari sono continue nel loro dominio naturale:
+      <table>
+        <tr><th>Funzione</th><th>Continua su</th></tr>
+        <tr><td>xⁿ (n ∈ ℕ), √x, 1/xⁿ</td><td>ℝ, [0,+∞), ℝ\{0}</td></tr>
+        <tr><td>sin x, cos x</td><td>ℝ</td></tr>
+        <tr><td>tan x</td><td>ℝ \ {π/2 + kπ}</td></tr>
+        <tr><td>arctan x</td><td>ℝ</td></tr>
+        <tr><td>aˣ (a &gt; 0), log x</td><td>ℝ, (0,+∞)</td></tr>
+      </table>
+    </div>
+
+    <div class="note-block">
+      <div class="block-label">② Continuità di somme, prodotti, quozienti</div>
+      Se f e g sono continue in c, allora f+g, f·g, f/g (con g(c) ≠ 0) sono continue in c.
+    </div>
+
+    <div class="note-block">
+      <div class="block-label">③ Continuità della funzione composta</div>
+      <div class="formula">(g ∘ f)(x) = g(f(x))</div>
+      Se f è continua in c e g è continua in f(c), allora g∘f è continua in c.
+      <br><br>
+      <em>Esempio: sin(x²) = sin ∘ x² è continua su ℝ; √(x−2) è continua su [2,+∞).</em>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     8. DERIVABILITÀ
+══════════════════════════════════════════ -->
+<div class="section anchor" id="derivabilita">
+  <div class="section-header">
+    <span class="section-num">L10</span>
+    <div>
+      <h2>Derivabilità e Funzione Derivata</h2>
+      <div class="sub">Lezione 10 · Derivata, derivate successive, classi Cᵏ</div>
+    </div>
+  </div>
+  <div class="section-body">
+
+    <div class="thm-block">
+      <div class="block-label">Proposizione — Derivabilità implica continuità</div>
+      Se f è <strong>derivabile</strong> in c, allora f è <strong>continua</strong> in c.
+      <div class="formula highlighted">derivabilità ⟹ continuità &nbsp; (ma NON viceversa!)</div>
+      <em>Esempi di funzioni continue ma NON derivabili:</em>
+      <ul>
+        <li>f(x) = |x|: continua in 0, ma ha un <strong>punto angoloso</strong> (limite destro e sinistro del rapporto incrementale diversi)</li>
+        <li>f(x) = ³√x: continua in 0, ma ha una <strong>tangente verticale</strong> (derivata = ±∞)</li>
+      </ul>
+    </div>
+
+    <div class="def-block">
+      <div class="block-label">Funzione derivata f'</div>
+      Se f è derivabile su tutto I, si definisce la <strong>funzione derivata</strong>:
+      <div class="formula">f' : I → ℝ &nbsp;&nbsp; x ↦ f'(x)</div>
+      Se f' è a sua volta derivabile, si ottiene la <strong>derivata seconda f''</strong>, e così via: f⁽ᵏ⁾ è la <strong>derivata k-esima</strong>.
+    </div>
+
+    <div class="def-block">
+      <div class="block-label">Classi Cᵏ(I)</div>
+      f ∈ C⁰(I) ⟺ f continua su I<br>
+      f ∈ C¹(I) ⟺ f derivabile e f' continua su I<br>
+      f ∈ C²(I) ⟺ f due volte derivabile e f'' continua su I<br>
+      <br>
+      <span class="tag">f ∈ C¹(I) ⟹ f è derivabile</span>
+      <span class="tag red">C⁰ ⊃ C¹ ⊃ C² ⊃ ...</span>
+    </div>
+
+    <div class="ex-block">
+      <div class="block-label">Derivate notevoli</div>
+      <table>
+        <tr><th>f(x)</th><th>f'(x)</th></tr>
+        <tr><td>sin x</td><td>cos x</td></tr>
+        <tr><td>cos x</td><td>−sin x</td></tr>
+        <tr><td>eˣ</td><td>eˣ</td></tr>
+        <tr><td>xⁿ</td><td>n · xⁿ⁻¹</td></tr>
+        <tr><td>ln x</td><td>1/x</td></tr>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     9. TEOREMA DI LAGRANGE
+══════════════════════════════════════════ -->
+<div class="section anchor" id="lagrange">
+  <div class="section-header">
+    <span class="section-num">L10–L11</span>
+    <div>
+      <h2>Teorema di Lagrange e Corollari</h2>
+      <div class="sub">Lezioni 10 e 11 · Valor medio, funzioni costanti, monotonia</div>
+    </div>
+  </div>
+  <div class="section-body">
+
+    <div class="thm-block">
+      <div class="block-label">Teorema di Lagrange (del valor medio)</div>
+      Sia f : [a,b] → ℝ continua su [a,b] e derivabile su (a,b). Allora <strong>esiste c ∈ (a,b)</strong> tale che:
+      <div class="formula highlighted">f'(c) = [f(b) − f(a)] / (b − a)</div>
+      Geometricamente: esiste un punto in cui la tangente è <strong>parallela alla retta</strong> per (a, f(a)) e (b, f(b)).
+    </div>
+
+    <div class="graph-wrap">
+      <canvas id="g-lagrange" width="500" height="200"></canvas>
+      <div class="graph-caption">La tangente in c è parallela alla corda tra (a, f(a)) e (b, f(b))</div>
+    </div>
+
+    <div class="note-block">
+      <div class="block-label">Interpretazione cinematica</div>
+      Se s(t) è la posizione: s'(c) = velocità istantanea in c, [s(b)−s(a)]/(b−a) = velocità media su [a,b].
+      <br>⟹ In un moto rettilineo, c'è sempre un istante in cui la velocità istantanea = velocità media.
+    </div>
+
+    <hr>
+
+    <div class="thm-block">
+      <div class="block-label">Corollario 1 — Funzioni a derivata nulla</div>
+      Sia f : (a,b) → ℝ derivabile. Allora:
+      <div class="formula">f'(x) = 0 ∀x ∈ (a,b)  ⟺  ∃k ∈ ℝ t.c. f(x) = k ∀x ∈ (a,b)</div>
+      <span class="tag green">f ha derivata nulla ⟺ f è costante</span>
+    </div>
+
+    <div class="thm-block">
+      <div class="block-label">Corollario 2 — Funzioni a derivata seconda nulla</div>
+      Sia f : (a,b) → ℝ due volte derivabile. Allora:
+      <div class="formula">f''(x) = 0 ∀x ∈ (a,b)  ⟺  ∃m, q ∈ ℝ t.c. f(x) = mx + q</div>
+      <span class="tag green">derivata seconda nulla ⟺ f è affine (retta)</span>
+    </div>
+
+    <div class="thm-block">
+      <div class="block-label">Corollario 3 — Caratterizzazione delle primitive</div>
+      Sia f : (a,b) → ℝ. Allora:
+      <ul>
+        <li>Se F è una primitiva di f ⟹ F + c è primitiva di f, ∀c ∈ ℝ</li>
+        <li>Se F₁ e F₂ sono primitive di f ⟹ ∃c ∈ ℝ t.c. F₁(x) − F₂(x) = c ∀x ∈ (a,b)</li>
+      </ul>
+    </div>
+
+    <hr>
+
+    <h3 style="font-family:'Lora',serif; margin: 1rem 0 0.5rem; font-size:1.05rem;">Monotonia tramite la derivata</h3>
+
+    <div class="thm-block">
+      <div class="block-label">Caratterizzazione della monotonia</div>
+      Sia f : (a,b) → ℝ derivabile. Allora:
+      <div class="formula">
+        f'(x) ≥ 0 ∀x ∈ (a,b)  ⟹  f crescente su (a,b)<br>
+        f'(x) &gt; 0 ∀x ∈ (a,b)  ⟹  f strettamente crescente su (a,b)<br>
+        f'(x) ≤ 0 ∀x ∈ (a,b)  ⟹  f decrescente su (a,b)
+      </div>
+      <em>Attenzione: f strettamente crescente ⇏ f'(x) &gt; 0 ovunque. Esempio: f(x) = x³ è strettamente crescente ma f'(0) = 0.</em>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     10. CONVESSITÀ
+══════════════════════════════════════════ -->
+<div class="section anchor" id="convessita">
+  <div class="section-header">
+    <span class="section-num">L11</span>
+    <div>
+      <h2>Convessità e Concavità</h2>
+      <div class="sub">Lezione 11 · Definizioni, test con f'', applicazioni</div>
+    </div>
+  </div>
+  <div class="section-body">
+
+    <div class="def-block">
+      <div class="block-label">Definizione — Funzione convessa</div>
+      f è <strong>convessa</strong> su I se per ogni x₁, x₂ ∈ I con x₁ &lt; x₂ e per ogni x ∈ [x₁, x₂]:
+      <div class="formula">f(x) ≤ f(x₁) + [f(x₂) − f(x₁)] / (x₂ − x₁) · (x − x₁)</div>
+      Cioè: il grafico di f sta <strong>sotto</strong> la retta che unisce (x₁, f(x₁)) e (x₂, f(x₂)).
+    </div>
+
+    <div class="def-block">
+      <div class="block-label">Definizione — Funzione concava</div>
+      f è <strong>concava</strong> su I se per ogni x₁, x₂ ∈ I con x₁ &lt; x₂ e per ogni x ∈ [x₁, x₂]:
+      <div class="formula">f(x) ≥ f(x₁) + [f(x₂) − f(x₁)] / (x₂ − x₁) · (x − x₁)</div>
+      Cioè: il grafico di f sta <strong>sopra</strong> la retta che unisce i due punti.
+    </div>
+
+    <div class="graph-wrap">
+      <canvas id="g-convessita" width="500" height="200"></canvas>
+      <div class="graph-caption">Sinistra: funzione convessa (∪) — il grafico sta sotto la corda. Destra: funzione concava (∩)</div>
+    </div>
+
+    <div class="thm-block">
+      <div class="block-label">Test di convessità/concavità tramite f''</div>
+      Sia f : (a,b) → ℝ derivabile. Allora:
+      <div class="formula highlighted">
+        f convessa su (a,b) ⟺ f' crescente su (a,b) ⟺ f''(x) ≥ 0 ∀x ∈ (a,b)<br>
+        f concava su (a,b)  ⟺ f' decrescente su (a,b) ⟺ f''(x) ≤ 0 ∀x ∈ (a,b)
+      </div>
+    </div>
+
+    <div class="ex-block">
+      <div class="block-label">Esempio</div>
+      f(x) = x³: f'(x) = 3x², f''(x) = 6x.
+      <ul>
+        <li>Per x &lt; 0: f'' &lt; 0 ⟹ f <strong>concava</strong></li>
+        <li>Per x &gt; 0: f'' &gt; 0 ⟹ f <strong>convessa</strong></li>
+        <li>x = 0 è un <strong>punto di flesso</strong> (cambia concavità)</li>
+      </ul>
+      Notare: f è strettamente crescente su ℝ ma f'(0) = 0 → non si può dedurre f'(x) &gt; 0 ovunque.
+    </div>
+
+    <div class="note-block">
+      <div class="block-label">Collegamento con la cinematica</div>
+      Se s(t) = posizione:
+      <ul>
+        <li>s convessa ↔ v = s' crescente ↔ accelerazione a = s'' ≥ 0 (accelerazione positiva)</li>
+        <li>s concava ↔ v = s' decrescente ↔ a = s'' ≤ 0 (decelerazione)</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<!-- Fine container -->
+</div>
+
+<!-- ════════════════════ SCRIPTS ════════════════════ -->
+<script>
+// Helper
+function setupCanvas(id, w, h) {
+  const c = document.getElementById(id);
+  if (!c) return null;
+  const dpr = window.devicePixelRatio || 1;
+  c.width = w * dpr; c.height = h * dpr;
+  c.style.width = w + 'px'; c.style.height = h + 'px';
+  const ctx = c.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { ctx, w, h };
+}
+
+function drawAxes(ctx, ox, oy, w, h, xScale, yScale, labels) {
+  ctx.strokeStyle = '#aaa'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(w, oy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox, h); ctx.stroke();
+  // Arrow heads
+  ctx.fillStyle = '#aaa';
+  ctx.beginPath(); ctx.moveTo(w-4, oy-4); ctx.lineTo(w, oy); ctx.lineTo(w-4, oy+4); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(ox-4, 4); ctx.lineTo(ox, 0); ctx.lineTo(ox+4, 4); ctx.fill();
+  ctx.fillStyle = '#888'; ctx.font = '11px Source Sans 3, sans-serif';
+  if (labels) {
+    ctx.fillText(labels.x || 'x', w-12, oy-8);
+    ctx.fillText(labels.y || 'y', ox+6, 10);
+  }
+}
+
+function plotFn(ctx, fn, ox, oy, xScale, yScale, color, w) {
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+  let first = true;
+  for (let px = 0; px <= w; px += 1) {
+    const x = (px - ox) / xScale;
+    const y = fn(x);
+    if (!isFinite(y) || Math.abs(y) > 1e6) { first = true; continue; }
+    const py = oy - y * yScale;
+    if (first) { ctx.moveTo(px, py); first = false; } else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+}
+
+// ── GRAPH 1: Derivata ──
+(function() {
+  const g = setupCanvas('g-derivata', 500, 240);
+  if (!g) return;
+  const { ctx, w, h } = g;
+  const ox = 120, oy = 180, xS = 60, yS = 50;
+  ctx.fillStyle = '#faf9f6'; ctx.fillRect(0,0,w,h);
+  drawAxes(ctx, ox, oy, w, h, xS, yS, {x:'x', y:'y'});
+
+  const f = x => Math.log(1 + 2*x);
+  const x0 = 0, x1 = 1.5;
+  const fx0 = f(x0), fx1 = f(x1);
+  const m_sec = (fx1 - fx0)/(x1 - x0);
+  const m_tan = 2/(1 + 2*x0); // f'(0)
+
+  // f(x)
+  plotFn(ctx, f, ox, oy, xS, yS, '#2e5fa3', w);
+  // tangent in x0
+  plotFn(ctx, x => fx0 + m_tan*(x - x0), ox, oy, xS, yS, '#e67e22', w);
+  // secant
+  plotFn(ctx, x => fx0 + m_sec*(x - x0), ox, oy, xS, yS, '#27ae60', w);
+
+  // points
+  [[x0,fx0],[x1,fx1]].forEach(([x,y]) => {
+    ctx.fillStyle = '#2e5fa3';
+    ctx.beginPath();
+    ctx.arc(ox + x*xS, oy - y*yS, 4, 0, 2*Math.PI);
+    ctx.fill();
+  });
+
+  ctx.fillStyle = '#2e5fa3'; ctx.font = '12px Source Sans 3';
+  ctx.fillText('f(x) = ln(1+2x)', ox + 2.5*xS, oy - f(2.5)*yS - 8);
+  ctx.fillStyle = '#e67e22';
+  ctx.fillText('tangente in x₀=0', ox - 110, oy - 2.5*yS);
+  ctx.fillStyle = '#27ae60';
+  ctx.fillText('secante', ox + 0.6*xS, oy - 0.7*yS);
+
+  // Δx label
+  ctx.strokeStyle = '#999'; ctx.setLineDash([3,3]);
+  ctx.beginPath(); ctx.moveTo(ox+x1*xS, oy); ctx.lineTo(ox+x1*xS, oy - fx1*yS); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#555'; ctx.font='11px JetBrains Mono';
+  ctx.fillText('Δx', ox + x1*xS/2 - 5, oy + 14);
+})();
+
+// ── GRAPH 2: Cinematica ──
+(function() {
+  const g = setupCanvas('g-cinematica', 500, 220);
+  if (!g) return;
+  const { ctx, w, h } = g;
+  const ox = 40, oy = 110, xS = 45, yS = 40;
+  ctx.fillStyle = '#faf9f6'; ctx.fillRect(0,0,w,h);
+  drawAxes(ctx, ox, oy, w, h, xS, yS, {x:'t', y:'s(t)'});
+
+  // s(t) = 2 + ∫₀ᵗ v(τ)dτ where v(t) = t*(1.5-t)*1.5 (positive on [0,1.5])
+  // approximate: s(t) = 2 + integral
+  const v = t => Math.max(-0.6, 1.2*t*(1.5 - t) - 0.1);
+  let sArr = [2];
+  const dt = 0.05, steps = 40;
+  for (let i = 1; i <= steps; i++) sArr.push(sArr[i-1] + v(i*dt)*dt);
+
+  ctx.strokeStyle = '#2e5fa3'; ctx.lineWidth = 2.5; ctx.beginPath();
+  for (let i = 0; i <= steps; i++) {
+    const px = ox + i*dt*xS, py = oy - sArr[i]*yS;
+    i===0 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+
+  // labels
+  ctx.fillStyle = '#2e5fa3'; ctx.font='12px Source Sans 3';
+  ctx.fillText('s(t)', ox + steps*dt*xS - 25, oy - sArr[steps]*yS - 8);
+  ctx.fillStyle = '#27ae60'; ctx.font='11px Source Sans 3';
+  ctx.fillText('v>0: s cresce', ox + 0.2*xS, oy + 28);
+  ctx.fillText('v<0: s decresce', ox + steps*dt*xS - 90, oy + 28);
+
+  // mark max
+  let maxI = 0;
+  for (let i=1;i<=steps;i++) if(sArr[i]>sArr[maxI]) maxI=i;
+  ctx.fillStyle = '#e67e22';
+  ctx.beginPath(); ctx.arc(ox+maxI*dt*xS, oy-sArr[maxI]*yS, 5, 0, 2*Math.PI); ctx.fill();
+  ctx.fillText('v=0, massimo', ox+maxI*dt*xS-30, oy-sArr[maxI]*yS-10);
+
+  // s(0) label
+  ctx.fillStyle = '#888';
+  ctx.fillText('s(0)=2', ox - 38, oy - 2*yS + 4);
+  ctx.strokeStyle='#bbb'; ctx.setLineDash([3,3]);
+  ctx.beginPath(); ctx.moveTo(ox-2, oy-2*yS); ctx.lineTo(ox+steps*dt*xS, oy-2*yS); ctx.stroke();
+  ctx.setLineDash([]);
+})();
+
+// ── GRAPH 3: Primitive ──
+(function() {
+  const g = setupCanvas('g-primitive', 500, 200);
+  if (!g) return;
+  const { ctx, w, h } = g;
+  const ox = 200, oy = 130, xS = 55, yS = 45;
+  ctx.fillStyle = '#faf9f6'; ctx.fillRect(0,0,w,h);
+  drawAxes(ctx, ox, oy, w, h, xS, yS, {x:'x', y:''});
+
+  const colors = ['#2e5fa3','#27ae60','#8e44ad'];
+  const shifts = [0, 0.8, -0.7];
+  const labels = ['g(x)=x²','g+c₁','g+c₂'];
+  shifts.forEach((c,i) => {
+    plotFn(ctx, x => x*x + c, ox, oy, xS, yS, colors[i], w);
+    const lx = ox + 1.1*xS, ly = oy - (1.1*1.1 + c)*yS;
+    ctx.fillStyle = colors[i]; ctx.font='11px Source Sans 3';
+    ctx.fillText(labels[i], lx, ly);
+  });
+
+  ctx.fillStyle = '#c0392b'; ctx.font='11px Source Sans 3';
+  ctx.fillText('stessa pendenza!', ox + 1.2*xS, oy + 40);
+})();
+
+// ── GRAPH 4: Limite ──
+(function() {
+  const g = setupCanvas('g-limite', 500, 220);
+  if (!g) return;
+  const { ctx, w, h } = g;
+  const ox = 200, oy = 110, xS = 80, yS = 60;
+  ctx.fillStyle = '#faf9f6'; ctx.fillRect(0,0,w,h);
+  drawAxes(ctx, ox, oy, w, h, xS, yS, {x:'x', y:''});
+
+  const c0 = 0.7, l = 1.2;
+  const f = x => x < c0 ? 0.5*x + 0.7 : 0.5*x + 0.8;
+
+  plotFn(ctx, x => x < c0 ? 0.5*x+0.7 : 0.5*x+0.8, ox, oy, xS, yS, '#2e5fa3', w);
+
+  // open circle at c0
+  ctx.strokeStyle = '#2e5fa3'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(ox+c0*xS, oy-l*yS, 5, 0, 2*Math.PI); ctx.stroke();
+
+  // ε band
+  const eps = 0.2;
+  ctx.fillStyle = 'rgba(46,95,163,0.08)';
+  ctx.fillRect(0, oy-(l+eps)*yS, w, 2*eps*yS);
+  ctx.strokeStyle='rgba(46,95,163,0.3)'; ctx.lineWidth=1; ctx.setLineDash([4,3]);
+  ctx.beginPath(); ctx.moveTo(0, oy-(l+eps)*yS); ctx.lineTo(w, oy-(l+eps)*yS); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, oy-(l-eps)*yS); ctx.lineTo(w, oy-(l-eps)*yS); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // δ band
+  const delta = 0.28;
+  ctx.fillStyle = 'rgba(192,57,43,0.07)';
+  ctx.fillRect(ox+(c0-delta)*xS, 0, 2*delta*xS, h);
+  ctx.strokeStyle='rgba(192,57,43,0.35)'; ctx.lineWidth=1; ctx.setLineDash([4,3]);
+  ctx.beginPath(); ctx.moveTo(ox+(c0-delta)*xS,0); ctx.lineTo(ox+(c0-delta)*xS,h); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ox+(c0+delta)*xS,0); ctx.lineTo(ox+(c0+delta)*xS,h); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // labels
+  ctx.fillStyle='#2e5fa3'; ctx.font='12px JetBrains Mono';
+  ctx.fillText('ℓ', ox-20, oy-l*yS+4);
+  ctx.fillStyle='#c0392b';
+  ctx.fillText('c', ox+c0*xS-4, oy+16);
+  ctx.fillStyle='#2e5fa3'; ctx.font='11px Source Sans 3';
+  ctx.fillText('fascia ε', w-65, oy-(l+eps)*yS-3);
+  ctx.fillStyle='#c0392b';
+  ctx.fillText('fascia δ', ox+(c0+delta)*xS+4, 12);
+})();
+
+// ── GRAPH 5: Asintoti ──
+(function() {
+  const g = setupCanvas('g-asintoti', 500, 200);
+  if (!g) return;
+  const { ctx, w, h } = g;
+  const ox = 160, oy = 100, xS = 50, yS = 45;
+  ctx.fillStyle = '#faf9f6'; ctx.fillRect(0,0,w,h);
+  drawAxes(ctx, ox, oy, w, h, xS, yS, {x:'x', y:''});
+
+  // 1/x
+  plotFn(ctx, x => x > 0.15 ? 1/x : NaN, ox, oy, xS, yS, '#2e5fa3', w);
+  plotFn(ctx, x => x < -0.15 ? 1/x : NaN, ox, oy, xS, yS, '#2e5fa3', w);
+
+  // asymptotes
+  ctx.strokeStyle='#e67e22'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]);
+  // vertical
+  ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox, h); ctx.stroke();
+  // horizontal y=0 already is axis
+  ctx.setLineDash([]);
+
+  ctx.fillStyle='#e67e22'; ctx.font='11px Source Sans 3';
+  ctx.fillText('asintoto verticale x=0', ox+4, 14);
+  ctx.fillText('asintoto orizz. y=0', w-130, oy-8);
+  ctx.fillStyle='#2e5fa3'; ctx.font='11px Source Sans 3';
+  ctx.fillText('f(x)=1/x', ox+2.5*xS, oy-1/2.5*yS-8);
+})();
+
+// ── GRAPH 6: Continuità ──
+(function() {
+  const g = setupCanvas('g-continuita', 500, 180);
+  if (!g) return;
+  const { ctx, w, h } = g;
+  ctx.fillStyle = '#faf9f6'; ctx.fillRect(0,0,w,h);
+
+  const panels = [
+    {ox:80, label:'discontinua (salto)', fn: x => x<0 ? 0.5 : 1.2, jump: true},
+    {ox:240, label:'continua', fn: x => 0.4*x+0.7},
+    {ox:390, label:'discontinuità rimovibile', fn: x => x===0 ? 0.3 : 0.4*x+0.7, removable:true},
+  ];
+  const oy=90, xS=35, yS=50;
+
+  panels.forEach(({ox, label, fn, jump, removable}) => {
+    ctx.strokeStyle='#aaa'; ctx.lineWidth=0.8;
+    ctx.beginPath(); ctx.moveTo(ox-55,oy); ctx.lineTo(ox+55,oy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox,oy-75); ctx.lineTo(ox,oy+30); ctx.stroke();
+
+    ctx.strokeStyle='#2e5fa3'; ctx.lineWidth=2; ctx.beginPath();
+    let first=true;
+    for (let px=ox-50;px<=ox+50;px++){
+      const x=(px-ox)/xS, y=fn(x);
+      if(jump && Math.abs(x)<0.04){first=true;continue;}
+      const py=oy-y*yS;
+      if(py<oy-80||py>oy+35){first=true;continue;}
+      first ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+      first=false;
+    }
+    ctx.stroke();
+
+    if(jump){
+      ctx.fillStyle='white'; ctx.strokeStyle='#2e5fa3'; ctx.lineWidth=1.8;
+      ctx.beginPath(); ctx.arc(ox,oy-0.5*yS,4,0,2*Math.PI); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(ox,oy-1.2*yS,4,0,2*Math.PI); ctx.fill(); ctx.stroke();
+    }
+    if(removable){
+      ctx.fillStyle='white'; ctx.strokeStyle='#2e5fa3'; ctx.lineWidth=1.8;
+      ctx.beginPath(); ctx.arc(ox,oy-fn(0)*yS,4,0,2*Math.PI); ctx.fill(); ctx.stroke();
+      ctx.fillStyle='#c0392b';
+      ctx.beginPath(); ctx.arc(ox,oy-0.3*yS,4,0,2*Math.PI); ctx.fill();
+    }
+    ctx.fillStyle='#555'; ctx.font='10px Source Sans 3';
+    ctx.textAlign='center'; ctx.fillText(label,ox,oy+44); ctx.textAlign='left';
+  });
+})();
+
+// ── GRAPH 7: Lagrange ──
+(function() {
+  const g = setupCanvas('g-lagrange', 500, 200);
+  if (!g) return;
+  const { ctx, w, h } = g;
+  const ox=60, oy=155, xS=120, yS=90;
+  ctx.fillStyle='#faf9f6'; ctx.fillRect(0,0,w,h);
+  drawAxes(ctx, ox, oy, w, h, xS, yS, {x:'x', y:''});
+
+  const a=0.2, b=3.1;
+  const f = x => 0.07*(x-0.5)*(x-2)*(x-3.5)+0.8;
+  const fa=f(a), fb=f(b);
+  const mChord=(fb-fa)/(b-a);
+
+  plotFn(ctx, f, ox, oy, xS, yS, '#2e5fa3', w);
+
+  // chord
+  ctx.strokeStyle='#c0392b'; ctx.lineWidth=2; ctx.setLineDash([5,3]);
+  ctx.beginPath();
+  ctx.moveTo(ox+a*xS, oy-fa*yS);
+  ctx.lineTo(ox+b*xS, oy-fb*yS);
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // find c: f'(c) = mChord numerically
+  let cBest=a+0.01, bestDiff=1e9;
+  for(let x=a;x<=b;x+=0.01){
+    const fp=(f(x+0.001)-f(x-0.001))/0.002;
+    if(Math.abs(fp-mChord)<bestDiff){bestDiff=Math.abs(fp-mChord);cBest=x;}
+  }
+  const fc=f(cBest);
+  // tangent at c
+  ctx.strokeStyle='#27ae60'; ctx.lineWidth=2; ctx.setLineDash([4,3]);
+  plotFn(ctx, x => fc + mChord*(x-cBest), ox, oy, xS, yS, '#27ae60', w);
+  ctx.setLineDash([]);
+
+  // labels
+  ctx.fillStyle='#c0392b'; ctx.font='11px Source Sans 3';
+  ctx.fillText('corda', ox+(a+b)*xS/2+5, oy-(fa+fb)*yS/2-12);
+  ctx.fillStyle='#27ae60';
+  ctx.fillText('tangente in c', ox+cBest*xS+5, oy-fc*yS-12);
+  ctx.fillStyle='#555';
+  ctx.fillText('a', ox+a*xS-4, oy+14); ctx.fillText('b', ox+b*xS-4, oy+14);
+  ctx.fillText('c', ox+cBest*xS-4, oy+14);
+
+  // dots
+  [[a,fa],[b,fb],[cBest,fc]].forEach(([x,y]) => {
+    ctx.fillStyle='#555'; ctx.beginPath(); ctx.arc(ox+x*xS,oy-y*yS,4,0,2*Math.PI); ctx.fill();
+  });
+})();
+
+// ── GRAPH 8: Convessità ──
+(function() {
+  const g = setupCanvas('g-convessita', 500, 200);
+  if (!g) return;
+  const { ctx, w, h } = g;
+  ctx.fillStyle='#faf9f6'; ctx.fillRect(0,0,w,h);
+
+  // Left: convex (∪)
+  const ox1=100, oy1=140, xS=50, yS=55;
+  ctx.strokeStyle='#aaa'; ctx.lineWidth=0.8;
+  ctx.beginPath(); ctx.moveTo(ox1-80,oy1); ctx.lineTo(ox1+80,oy1); ctx.stroke();
+
+  const fconv = x => 0.4*x*x + 0.1;
+  ctx.strokeStyle='#2e5fa3'; ctx.lineWidth=2.5; ctx.beginPath();
+  for(let px=ox1-75;px<=ox1+75;px++){
+    const x=(px-ox1)/xS, y=fconv(x);
+    const py=oy1-y*yS;
+    px===ox1-75 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+
+  // chord
+  const x1c=-1.1, x2c=1.1;
+  ctx.strokeStyle='#c0392b'; ctx.lineWidth=2; ctx.setLineDash([4,3]);
+  ctx.beginPath();
+  ctx.moveTo(ox1+x1c*xS, oy1-fconv(x1c)*yS);
+  ctx.lineTo(ox1+x2c*xS, oy1-fconv(x2c)*yS);
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='#2e5fa3'; ctx.font='12px Source Sans 3';
+  ctx.textAlign='center';
+  ctx.fillText('convessa (∪)', ox1, oy1+20);
+  ctx.fillText('grafico SOTTO la corda', ox1, oy1+35);
+
+  // Right: concave (∩)
+  const ox2=380;
+  ctx.strokeStyle='#aaa'; ctx.lineWidth=0.8;
+  ctx.beginPath(); ctx.moveTo(ox2-80,oy1); ctx.lineTo(ox2+80,oy1); ctx.stroke();
+
+  const fconc = x => -0.4*x*x + 1.3;
+  ctx.strokeStyle='#8e44ad'; ctx.lineWidth=2.5; ctx.beginPath();
+  for(let px=ox2-75;px<=ox2+75;px++){
+    const x=(px-ox2)/xS, y=fconc(x);
+    const py=oy1-y*yS;
+    px===ox2-75 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle='#c0392b'; ctx.lineWidth=2; ctx.setLineDash([4,3]);
+  ctx.beginPath();
+  ctx.moveTo(ox2+x1c*xS, oy1-fconc(x1c)*yS);
+  ctx.lineTo(ox2+x2c*xS, oy1-fconc(x2c)*yS);
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='#8e44ad'; ctx.font='12px Source Sans 3';
+  ctx.fillText('concava (∩)', ox2, oy1+20);
+  ctx.fillText('grafico SOPRA la corda', ox2, oy1+35);
+  ctx.textAlign='left';
+})();
+</script>
+
+<script>
+  (function() {
+    // Check if the button already exists
+    if (!document.getElementById('back-to-hub-btn')) {
+      const btn = document.createElement('a');
+      btn.id = 'back-to-hub-btn';
+      btn.href = 'index.html';
+      btn.innerHTML = '🏠 Torna all\'Hub';
+      btn.style.position = 'fixed';
+      btn.style.bottom = '20px';
+      btn.style.right = '20px';
+      btn.style.backgroundColor = '#8b5cf6'; // Purple primary
+      btn.style.color = '#ffffff';
+      btn.style.padding = '12px 20px';
+      btn.style.borderRadius = '50px';
+      btn.style.textDecoration = 'none';
+      btn.style.fontFamily = 'Inter, sans-serif';
+      btn.style.fontWeight = '600';
+      btn.style.fontSize = '14px';
+      btn.style.boxShadow = '0 4px 15px rgba(139, 92, 246, 0.4)';
+      btn.style.zIndex = '999999';
+      btn.style.transition = 'all 0.3s ease';
+      
+      btn.onmouseenter = function() {
+        btn.style.transform = 'translateY(-3px)';
+        btn.style.boxShadow = '0 8px 25px rgba(139, 92, 246, 0.6)';
+      };
+      btn.onmouseleave = function() {
+        btn.style.transform = 'translateY(0)';
+        btn.style.boxShadow = '0 4px 15px rgba(139, 92, 246, 0.4)';
+      };
+      
+      document.body.appendChild(btn);
+    }
+  })();
+</script>
+</body>
+
+</html>

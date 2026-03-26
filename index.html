@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hub Appunti — Analisi Matematica</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-main: #ffffff;
+    --bg-overlay: rgba(255, 255, 255, 0.7);
+    --bg-card: rgba(255, 255, 255, 0.8);
+    --text-main: #374151;
+    --text-heading: #111827;
+    --text-muted: #6b7280;
+    --border: #e5e7eb;
+    
+    --c-primary: #2563eb;   
+    --c-success: #059669;   
+    --c-danger: #dc2626;    
+    --c-warning: #d97706;   
+    --c-purple: #8b5cf6;
+    
+    --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.1);
+    --shadow-glow: 0 0 20px rgba(59, 130, 246, 0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image: 
+      radial-gradient(circle at 15% 50%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
+      radial-gradient(circle at 85% 30%, rgba(139, 92, 246, 0.08) 0%, transparent 50%);
+    background-attachment: fixed;
+  }
+
+  /* --- HEADER HERO --- */
+  .hero {
+    padding: 6rem 2rem 4rem;
+    text-align: center;
+    position: relative;
+    z-index: 10;
+  }
+
+  .title-wrapper {
+    display: inline-block;
+    position: relative;
+    margin-bottom: 1.5rem;
+  }
+
+  h1 {
+    font-size: 3.5rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, #111827 0%, #4b5563 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.2;
+  }
+
+  .badge {
+    position: absolute;
+    top: -15px;
+    right: -25px;
+    background: var(--c-purple);
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 0.2rem 0.6rem;
+    border-radius: 20px;
+    transform: rotate(15deg);
+    box-shadow: 0 0 15px rgba(139, 92, 246, 0.5);
+  }
+
+  .hero p {
+    font-size: 1.2rem;
+    color: var(--text-muted);
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  /* --- MAIN CONTENT GRID --- */
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 2rem 6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 4rem;
+    position: relative;
+    z-index: 10;
+  }
+
+  .section-group {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .section-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--text-heading);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+
+  .section-title span {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+
+  .t-blue span { background: var(--c-primary); box-shadow: 0 0 10px var(--c-primary); }
+  .t-green span { background: var(--c-success); box-shadow: 0 0 10px var(--c-success); }
+  .t-red span { background: var(--c-danger); box-shadow: 0 0 10px var(--c-danger); }
+  .t-purple span { background: var(--c-purple); box-shadow: 0 0 10px var(--c-purple); }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+
+  /* --- CARDS (GLASSMORPHISM) --- */
+  .card {
+    background: var(--bg-card);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.8rem;
+    text-decoration: none;
+    color: var(--text-main);
+    transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 4px;
+    background: var(--c-primary);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(0,0,0,0.1);
+    box-shadow: 0 15px 40px -10px rgba(0, 0, 0, 0.1), var(--shadow-glow);
+    background: #ffffff;
+  }
+
+  .card:hover::before {
+    transform: scaleX(1);
+  }
+
+  .card.interactive::before { background: var(--c-success); }
+  .card.theory::before { background: var(--c-primary); }
+  .card.theorem::before { background: var(--c-danger); }
+  .card.calc::before { background: var(--c-purple); }
+
+  .card:hover.interactive { box-shadow: 0 15px 40px -10px rgba(0,0,0,0.1), 0 0 20px rgba(16, 185, 129, 0.15); }
+  .card:hover.theory { box-shadow: 0 15px 40px -10px rgba(0,0,0,0.1), 0 0 20px rgba(59, 130, 246, 0.15); }
+  .card:hover.theorem { box-shadow: 0 15px 40px -10px rgba(0,0,0,0.1), 0 0 20px rgba(239, 68, 68, 0.15); }
+  .card:hover.calc { box-shadow: 0 15px 40px -10px rgba(0,0,0,0.1), 0 0 20px rgba(139, 92, 246, 0.15); }
+
+  .card-type {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  
+  .interactive .card-type { color: var(--c-success); }
+  .theory .card-type { color: var(--c-primary); }
+  .theorem .card-type { color: var(--c-danger); }
+  .calc .card-type { color: var(--c-purple); }
+
+  .card-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .card-desc {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    flex-grow: 1;
+  }
+
+  .card-icon {
+    position: absolute;
+    bottom: -15px;
+    right: -10px;
+    font-size: 6rem;
+    opacity: 0.04;
+    transition: all 0.4s ease;
+  }
+
+  .card:hover .card-icon {
+    opacity: 0.1;
+    transform: scale(1.1) rotate(-5deg);
+  }
+
+  /* --- GEOMETRIC BACKGROUND SHAPES --- */
+  .shape {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    z-index: 0;
+    opacity: 0.4;
+  }
+  .shape-1 {
+    top: -10%; left: -5%; width: 400px; height: 400px;
+    background: var(--c-primary);
+  }
+  .shape-2 {
+    bottom: 10%; right: -10%; width: 500px; height: 500px;
+    background: var(--c-purple);
+  }
+
+  @media(max-width: 768px) {
+    h1 { font-size: 2.5rem; }
+    .hero { padding: 4rem 1.5rem 2rem; }
+    .card-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shape shape-1"></div>
+<div class="shape shape-2"></div>
+
+<header class="hero">
+  <div class="title-wrapper">
+    <h1>Appunti di Analisi Matematica</h1>
+    <span class="badge">II SEMESTRE</span>
+  </div>
+  <p>Dashboard interattiva. Esplora teoremi geometricamente, naviga tra le dimostrazioni e padroneggia i concetti fondamentali con visualizzazioni interattive.</p>
+</header>
+
+<main class="container">
+
+  <!-- SEZIONE: FONDAMENTI -->
+  <div class="section-group">
+    <h2 class="section-title t-blue"><span></span> Appunti Generali & Fondamenti</h2>
+    <div class="card-grid">
+      <a href="analisi.html" class="card theory">
+        <span class="card-type">Lettura</span>
+        <h3 class="card-title">Appunti Completi Lezioni 1-11</h3>
+        <p class="card-desc">Raccolta testuale completa di tutti gli argomenti: dalle derivate ai limiti, da Lagrange alla convessità.</p>
+        <div class="card-icon">📚</div>
+      </a>
+      <a href="analisi3.html" class="card interactive">
+        <span class="card-type">Sandbox</span>
+        <h3 class="card-title">Ambiente Analisi Interattiva</h3>
+        <p class="card-desc">Sperimentazione visiva dei concetti base. Canvas interattivo per manipolare grafici e forme.</p>
+        <div class="card-icon">🧪</div>
+      </a>
+    </div>
+  </div>
+
+  <!-- SEZIONE: LIMITI E CONTINUITA -->
+  <div class="section-group">
+    <h2 class="section-title t-green"><span></span> Limiti e Continuità</h2>
+    <div class="card-grid">
+      <a href="carabinieri.html" class="card theorem">
+        <span class="card-type">Dimostrazione Visiva</span>
+        <h3 class="card-title">Teorema dei Carabinieri</h3>
+        <p class="card-desc">Comprendi il teorema del confronto intrappolando dinamicamente una funzione oscillante.</p>
+        <div class="card-icon">🚔</div>
+      </a>
+      <a href="permanenza_segno.html" class="card theorem">
+        <span class="card-type">Dimostrazione Visiva</span>
+        <h3 class="card-title">Permanenza del Segno</h3>
+        <p class="card-desc">Imposta la tolleranza $\epsilon$ e scopri l'intorno in cui la funzione conserva il segno del limite.</p>
+        <div class="card-icon">🎯</div>
+      </a>
+      <a href="limite_monotone.html" class="card theorem">
+        <span class="card-type">Dimostrazione Visiva</span>
+        <h3 class="card-title">Limite Funzioni Monotone</h3>
+        <p class="card-desc">Costruisci il Supremum e vedi come le funzioni limitate e monotone non possono scappare dal limite.</p>
+        <div class="card-icon">📈</div>
+      </a>
+      <a href="derivabilita_continuata.html" class="card interactive">
+        <span class="card-type">Concetto</span>
+        <h3 class="card-title">Derivabilità $\implies$ Continuità</h3>
+        <p class="card-desc">Analisi grafica del rapporto tra derivabilità e continuità. Punti angolosi e tangenti verticali.</p>
+        <div class="card-icon">🔗</div>
+      </a>
+    </div>
+  </div>
+
+  <!-- SEZIONE: DERIVATE -->
+  <div class="section-group">
+    <h2 class="section-title t-red"><span></span> Derivate e Strumenti</h2>
+    <div class="card-grid">
+      <a href="calcolo_esatto.html" class="card calc">
+        <span class="card-type">Regole e Calcolo</span>
+        <h3 class="card-title">Derivate e Primitive Formulate</h3>
+        <p class="card-desc">Tutte le derivate e primitive notevoli, regole di leibniz, composizione passo-passo.</p>
+        <div class="card-icon">🧮</div>
+      </a>
+      <a href="lagrange.html" class="card theorem">
+        <span class="card-type">Dimostrazione Visiva</span>
+        <h3 class="card-title">Teorema di Lagrange</h3>
+        <p class="card-desc">Il Teorema del Valor Medio in azione: la retta secante e la derivata istantanea parallela.</p>
+        <div class="card-icon">📐</div>
+      </a>
+      <a href="prova.html" class="card calc">
+        <span class="card-type">Laboratorio Grafico</span>
+        <h3 class="card-title">Monotonia e Derivata</h3>
+        <p class="card-desc">Studio del segno della derivata prima per determinare crescenza e decrescenza.</p>
+        <div class="card-icon">📉</div>
+      </a>
+      <a href="convessita_dimostrazione.html" class="card interactive">
+        <span class="card-type">Dimostrazione Visiva</span>
+        <h3 class="card-title">Criterio di Convessità</h3>
+        <p class="card-desc">Relazione tra Derivata Seconda e concavità/convessità della funzione sul piano.</p>
+        <div class="card-icon">∪</div>
+      </a>
+    </div>
+  </div>
+
+  <!-- SEZIONE: INTEGRAZIONE E FISICA -->
+  <div class="section-group">
+    <h2 class="section-title t-purple"><span></span> Integrazione e Cinematica</h2>
+    <div class="card-grid">
+      <a href="primitive.html" class="card calc">
+        <span class="card-type">Concetto</span>
+        <h3 class="card-title">Primitive e Costanti + C</h3>
+        <p class="card-desc">Visualizza come le primitive di una stessa funzione differiscano solo per una traslazione verticale.</p>
+        <div class="card-icon">∫</div>
+      </a>
+      <a href="cinematica_integrale.html" class="card theory">
+        <span class="card-type">Applicazione Fisica</span>
+        <h3 class="card-title">Dalla Velocità alla Posizione</h3>
+        <p class="card-desc">Studio cinematico del punto materiale. Integrazione della funzione velocità $v(t)$ nel tempo.</p>
+        <div class="card-icon">🚴‍♂️</div>
+      </a>
+    </div>
+  </div>
+
+</main>
+
+</body>
+</html>

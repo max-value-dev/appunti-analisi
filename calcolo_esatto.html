@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analisi Interattiva — Derivate e Primitive</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['\\(', '\\)'], ['$', '$']],
+      displayMath: [['\\[', '\\]'], ['$$', '$$']],
+      processEscapes: true
+    },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+<style>
+  :root {
+    --bg-main: #ffffff;
+    --bg-panel: #f9fafb;
+    --bg-card: #ffffff;
+    --text-main: #374151;
+    --text-heading: #111827;
+    --text-muted: #6b7280;
+    --border: #e5e7eb;
+    
+    --c-primary: #2563eb;   
+    --c-success: #059669;   
+    --c-danger: #dc2626;    
+    --c-warning: #d97706;   
+    --c-purple: #7c3aed;    
+    --c-note: #fef08a;      
+    
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    line-height: 1.7;
+    display: flex;
+    overflow-x: hidden;
+  }
+
+  /* ── SIDEBAR MAPPA SVG ── */
+  .map-sidebar {
+    width: 250px; height: 100vh; position: fixed; left: 0; top: 0;
+    background: var(--bg-panel); border-right: 1px solid var(--border);
+    padding: 2.5rem 1.5rem; overflow-y: auto; z-index: 100;
+  }
+
+  .map-sidebar h1 {
+    font-size: 1.15rem; font-weight: 700; margin-bottom: 2rem;
+    text-align: left; color: var(--text-heading); text-transform: uppercase; letter-spacing: 1px;
+  }
+  .map-sidebar h1 span { color: var(--text-muted); font-size: 0.8rem; font-weight: 400; display: block; margin-top: 0.3rem; text-transform: none; letter-spacing: normal;}
+
+      .nav-node {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.8rem;
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: all 0.3s;
+    position: relative;
+    border-left: none;
+    margin-bottom: 0;
+  }
+  
+  .nav-node::before {
+    content: '';
+    position: absolute;
+    left: 1.2rem;
+    top: -1.5rem;
+    bottom: 50%;
+    width: 2px;
+    background: var(--border);
+    z-index: -1;
+  }
+  .nav-node:first-child::before { display: none; }
+
+  .nav-node .circle {
+    width: 12px; height: 12px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    z-index: 1;
+    transition: all 0.3s;
+  }
+
+  .nav-node:hover, .nav-node.active {
+    color: var(--text-heading);
+    background: rgba(59, 130, 246, 0.1);
+  }
+  .nav-node:hover .circle, .nav-node.active .circle {
+    border-color: var(--c-primary);
+    background: var(--c-primary);
+    box-shadow: 0 0 10px var(--c-primary);
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .main-container { margin-left: 250px; width: calc(100% - 250px); }
+  .section { display: flex; min-height: 100vh; border-bottom: 1px solid var(--border); position: relative; }
+  .text-pane { width: 50%; padding: 4rem 3rem 10rem 3rem; position: relative; }
+  .visual-pane {
+    width: 50%; background: var(--bg-panel); border-left: 1px solid var(--border);
+    position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 2rem;
+  }
+
+  /* ── TIPOGRAFIA E BLOCCHI ── */
+  h2 { font-size: 2.2rem; margin-bottom: 1rem; color: var(--text-heading); line-height: 1.2; font-weight: 700; letter-spacing: -0.02em;}
+  h3 { font-size: 1.3rem; margin: 2.5rem 0 1rem; color: var(--text-heading); border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; font-weight: 600;}
+  p { margin-bottom: 1.2rem; font-size: 1.05rem; }
+  ul { padding-left: 1.5rem; margin-bottom: 1.2rem; }
+  li { margin-bottom: 0.5rem; }
+  
+  .formula {
+    font-family: 'JetBrains Mono', monospace; background: var(--bg-panel); padding: 1.2rem;
+    border-radius: 8px; border: 1px solid var(--border); border-left: 4px solid var(--c-purple); margin: 1.5rem 0;
+    font-size: 1.1rem; color: var(--text-heading); overflow-x: auto;
+  }
+  .highlighted { border-color: var(--c-warning); color: var(--c-warning); background: #fffbeb;}
+
+  /* ── TABELLE ── */
+  table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; background: var(--bg-card); border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: var(--bg-panel); color: var(--c-primary); font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg-panel); }
+  td:first-child { font-weight: 600; color: var(--text-heading); }
+
+  /* ── NOTE FLUTTUANTI (Ora il testo scorre intorno!) ── */
+  .sticky-note {
+    float: right; clear: right; margin: 0.5rem -30px 1.5rem 1.5rem; position: relative;
+    background: var(--c-note); color: #1e293b; padding: 1.2rem 1.4rem;
+    font-family: 'Caveat', cursive; font-size: 1.4rem; line-height: 1.2;
+    border-radius: 2px 10px 10px 10px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    width: 220px; z-index: 20; border-top: 10px solid rgba(0,0,0,0.05); transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .sticky-note:hover { transform: scale(1.02) rotate(0deg) !important; z-index: 30; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+  .note-1 { transform: rotate(3deg); }
+  .note-2 { transform: rotate(-3deg); background: #d1fae5; } /* Verde chiaro */
+
+  /* ── BLOCCHI DEFINIZIONE / TEOREMA (Ottimizzati per la memoria visiva) ── */
+  .block { 
+    border-radius: 12px; padding: 2rem 1.5rem 1.5rem 2rem; 
+    margin: 2.8rem 0; position: relative; border: 1px solid var(--border); border-left-width: 5px; box-shadow: var(--shadow-sm);
+  }
+  .block-label {
+    position: absolute; top: -16px; left: 15px; padding: 0.3rem 12px;
+    font-size: 0.8rem; font-family: 'Inter', sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    border-radius: 8px; display: flex; align-items: center; gap: 0.4rem;
+    box-shadow: var(--shadow-sm);
+  }
+  
+  /* Teoremi: Rosso Pastello */
+  .thm { background: #fef2f2; border-left-color: var(--c-danger); } 
+  .thm .block-label { color: var(--c-danger); background: #fee2e2; border: 1px solid #fca5a5; }
+  .thm .block-label::before { content: '📜'; font-size: 1.1rem; }
+
+  /* Definizioni: Verde Pastello */
+  .def { background: #f0fdf4; border-left-color: var(--c-success); } 
+  .def .block-label { color: var(--c-success); background: #dcfce7; border: 1px solid #86efac; }
+  .def .block-label::before { content: '📌'; font-size: 1.1rem; }
+
+  /* Regole/Formule: Blu Pastello */
+  .rule { background: #eff6ff; border-left-color: var(--c-primary); } 
+  .rule .block-label { color: var(--c-primary); background: #dbeafe; border: 1px solid #93c5fd; }
+  .rule .block-label::before { content: '⚙️'; font-size: 1.1rem; }
+
+  /* ── EVIDENZIATORE TESTO (Marker) ── */
+  .marker {
+    background: linear-gradient(104deg, rgba(254,240,138,0) 0.9%, rgba(254,240,138,1) 2.4%, rgba(253,224,71,0.6) 5.8%, rgba(253,224,71,0.3) 93%, rgba(254,240,138,0) 96%);
+    padding: 0.1em 0.3em;
+    border-radius: 0.3em;
+    font-weight: 600;
+    color: var(--text-heading);
+  }
+  /* ── GRAFICI ── */
+  .graph-container {
+    width: 100%; max-width: 600px; background: var(--bg-card); border-radius: 12px;
+    border: 1px solid var(--border); padding: 1rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+  }
+  canvas { max-width: 100%; height: auto !important; display: block; border-radius: 6px; margin: 0 auto; }
+  
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; margin-top: 1.5rem;
+    width: 100%; max-width: 600px; background: var(--bg-card); padding: 1rem; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .ctrl-group { display: flex; align-items: center; gap: 0.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; color: var(--text-muted); width: 100%; justify-content: center;}
+  
+  input[type="range"] { -webkit-appearance: none; width: 200px; height: 6px; background: #e2e8f0; border-radius: 3px; outline: none; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--c-primary); cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.2); border: 2px solid #fff;}
+
+  /* ── BOTTONI ── */
+  button {
+    background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border);
+    padding: 0.6rem 1.2rem; border-radius: 6px; cursor: pointer; font-weight: 600;
+    transition: all 0.2s; display: inline-flex; align-items: center; gap: 0.5rem;
+  }
+  button:hover, button.active { background: var(--bg-panel); border-color: var(--c-primary); color: var(--c-primary);}
+  
+  .btn-proof {
+    background: #ffffff; border: 1px solid var(--border); color: var(--text-main);
+    width: 100%; justify-content: center; margin-top: 1.5rem; font-size: 1.05rem; padding: 0.8rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  }
+  .btn-proof:hover { border-color: var(--c-purple); color: var(--c-purple); background: #fdfaef; }
+
+  /* ── MODALE DIMOSTRAZIONE ── */
+  .proof-modal {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    z-index: 9999; display: flex; flex-direction: column; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; padding: 2rem; align-items: center; justify-content: center;
+  }
+  .proof-modal.open { opacity: 1; pointer-events: all; }
+  
+  .modal-content {
+    background: #ffffff; width: 100%; max-width: 1300px; height: 100%; max-height: 850px;
+    border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  }
+
+  .proof-header {
+    padding: 1.5rem 2.5rem; border-bottom: 1px solid var(--border); background: #ffffff;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .proof-header h2 { margin: 0; font-size: 1.6rem; color: var(--text-heading); font-weight: 700;}
+  .btn-close { background: #f1f5f9; border: none; color: var(--text-muted); padding: 0.5rem 1rem;}
+  .btn-close:hover { background: var(--c-danger); color: #fff; }
+
+  .proof-body { display: flex; flex: 1; overflow: hidden; }
+  .proof-steps { width: 40%; padding: 2rem; overflow-y: auto; border-right: 1px solid var(--border); scroll-behavior: smooth;}
+  .proof-steps::-webkit-scrollbar { width: 6px; }
+  .proof-steps::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  .proof-steps::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  .proof-visual { width: 60%; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; padding: 2rem; background: var(--bg-panel);}
+
+  .step-card {
+    padding: 1.5rem; background: #ffffff; border: 1px solid var(--border);
+    border-radius: 10px; margin-bottom: 1.2rem; cursor: pointer; opacity: 0.7; transition: all 0.3s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .step-card h4 { color: var(--text-heading); margin-bottom: 0.8rem; font-size: 1.2rem; font-family: 'JetBrains Mono', monospace; }
+  .step-text { font-size: 1rem; color: var(--text-muted); line-height: 1.7; display: none; }
+  
+  .step-card.active {
+    opacity: 1; border-color: var(--c-purple); background: rgba(139, 92, 246, 0.04);
+    box-shadow: 0 4px 6px -1px rgba(139, 92, 246, 0.1); transform: translateX(8px);
+  }
+  .step-card.active .step-text { display: block; animation: fadeIn 0.4s ease; }
+  .step-card:hover:not(.active) { opacity: 0.9; transform: translateX(4px); border-color: #cbd5e1;}
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+  #proof-caption { margin-top: 1.5rem; font-family: 'Inter', sans-serif; font-size: 1.1rem; color: var(--c-warning); text-align: center; font-weight: 500;}
+
+  @media(max-width: 1024px) {
+    .section { flex-direction: column; } .text-pane, .visual-pane { width: 100%; }
+    .visual-pane { height: auto; position: relative; padding: 4rem 1rem; border-left: none; border-top: 1px solid var(--border); }
+    .proof-body { flex-direction: column; overflow-y: auto; }
+    .proof-steps { width: 100%; border-right: none; border-bottom: 1px solid var(--border); height: auto; overflow: visible; padding: 1.5rem; }
+    .proof-visual { width: 100%; padding: 1.5rem; min-height: 500px; justify-content: flex-start; }
+    .sticky-note { display: none; }
+    .proof-modal { padding: 0; }
+    .modal-content { border-radius: 0; max-height: 100vh;}
+  }
+  @media(max-width: 768px) {
+    .map-sidebar { display: none; }
+    .main-container { margin-left: 0; width: 100%; }
+  }
+
+  /* ── BOTTONE TEMA IN ALTO A DESTRA ── */
+  .theme-toggle-btn {
+    position: fixed;
+    top: 1.5rem;
+    right: 2rem;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    font-size: 1.3rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 1000;
+    transition: all 0.2s ease;
+  }
+  .theme-toggle-btn:hover {
+    box-shadow: var(--shadow-md);
+    transform: scale(1.08);
+  }
+  body.dark-theme .theme-toggle-btn {
+    background: var(--bg-card);
+    border-color: var(--border);
+  }
+
+  /* ── DARK THEME ── */
+  body.dark-theme {
+    --bg-main: #0b0f19;
+    --bg-panel: #111827;
+    --bg-card: #1f2937;
+    --text-main: #f3f4f6;
+    --text-heading: #ffffff;
+    --text-muted: #9ca3af;
+    --border: #374151;
+    --c-note: #374151; /* Scurisce i post-it */
+  }
+
+  body.dark-theme .formula { background: var(--bg-card); color: var(--text-heading); border: 1px solid var(--border); color: #c9d1e8; border-color: var(--c-purple); }
+  body.dark-theme th { background: rgba(0,0,0,0.3); color: var(--c-primary); }
+  body.dark-theme tr:hover td { background: rgba(255,255,255,0.02); }
+  body.dark-theme .sticky-note { color: #f3f4f6; border-top-color: rgba(0,0,0,0.4); }
+  
+  /* Ricalibra gli sfondi pastello dei teoremi in versione dark */
+  body.dark-theme .thm { background: rgba(220, 38, 38, 0.1); border-left-color: var(--c-danger); }
+  body.dark-theme .thm .block-label { background: var(--bg-card); border-color: var(--c-danger); }
+  body.dark-theme .def { background: rgba(5, 150, 105, 0.1); border-left-color: var(--c-success); }
+  body.dark-theme .def .block-label { background: var(--bg-card); border-color: var(--c-success); }
+  body.dark-theme .rule { background: rgba(37, 99, 235, 0.1); border-left-color: var(--c-primary); }
+  body.dark-theme .rule .block-label { background: var(--bg-card); border-color: var(--c-primary); }
+
+  /* MAGIA: Inverte i grafici preservando le tinte originali dei colori! */
+  body.dark-theme canvas {
+    filter: invert(1) hue-rotate(180deg);
+  }
+</style>
+</head>
+<body>
+
+<aside class="map-sidebar">
+  <h1>Calcolo Esatto<span>Analisi Matematica</span></h1>
+  <nav>
+    <a href="#derivate-delle-funzioni-elementari" class="nav-node active"><div class="circle"></div> 1. Derivate delle Funzioni Elementari</a>
+    <a href="#regole-di-derivazione" class="nav-node "><div class="circle"></div> 2. Regole di Derivazione</a>
+    <a href="#esercizi-sulle-derivate" class="nav-node "><div class="circle"></div> 3. Esercizi sulle Derivate</a>
+    <a href="#primitive-notevoli" class="nav-node "><div class="circle"></div> 4. Primitive Notevoli</a>
+    <a href="#regole-per-le-primitive" class="nav-node "><div class="circle"></div> 5. Regole per le Primitive</a>
+    <a href="#esercizi-sulle-primitive" class="nav-node "><div class="circle"></div> 6. Esercizi sulle Primitive</a>
+    <a href="#svolgimento" class="nav-node "><div class="circle"></div> 7. Svolgimento</a>
+  </nav>
+  <button id="theme-toggle" class="theme-toggle-btn" title="Cambia Tema">🌙</button>
+</aside>
+
+
+
+<main class="main-container">
+
+<section id="derivate-notevoli" class="section">
+  <div class="text-pane">
+    <h2 id="derivate-delle-funzioni-elementari" class="spy-section">1. Derivate delle Funzioni Elementari</h2>
+    <p>Notazioni comuni per indicare la derivata: \( f' \), \( \frac{df}{dx} \), \( Df \), \( \dot{f} \).</p>
+
+    <table>
+      <tr><th>Funzione \(f(x)\)</th><th>Derivata \(f'(x)\)</th></tr>
+      <tr><td>\( x^\alpha \quad (\alpha \in \mathbb{R}) \)</td><td>\( \alpha x^{\alpha - 1} \)</td></tr>
+      <tr><td>\( \sin x \)</td><td>\( \cos x \)</td></tr>
+      <tr><td>\( \cos x \)</td><td>\( -\sin x \)</td></tr>
+      <tr><td>\( e^x \)</td><td>\( e^x \)</td></tr>
+      <tr><td>\( \log x \)</td><td>\( \frac{1}{x} \)</td></tr>
+      <tr><td>\( \tan x \)</td><td>\( \frac{1}{\cos^2 x} = 1 + \tan^2 x \)</td></tr>
+      <tr><td>\( \arcsin x \)</td><td>\( \frac{1}{\sqrt{1 - x^2}} \)</td></tr>
+      <tr><td>\( \arccos x \)</td><td>\( -\frac{1}{\sqrt{1 - x^2}} \)</td></tr>
+      <tr><td>\( \arctan x \)</td><td>\( \frac{1}{1 + x^2} \)</td></tr>
+    </table>
+
+    <div class="sticky-note note-1">
+      Ricorda:<br>
+      La derivata di \(|x|\) è \(1\) se \(x>0\) e \(-1\) se \(x<0\). Non è definita nell'origine!
+    </div>
+
+    <div class="block rule">
+      <div class="block-label">Casi particolari di x^α</div>
+      <ul>
+        <li>\( \alpha = 0 \implies f(x) = 1 \implies f'(x) = 0 \)</li>
+        <li>\( \alpha = 1 \implies f(x) = x \implies f'(x) = 1 \)</li>
+        <li>\( \alpha = n \implies f(x) = x^n \implies f'(x) = n x^{n-1} \)</li>
+        <li>\( \alpha = 1/2 \implies f(x) = \sqrt{x} \implies f'(x) = \frac{1}{2\sqrt{x}} \)</li>
+        <li>\( \alpha = -1 \implies f(x) = \frac{1}{x} \implies f'(x) = -\frac{1}{x^2} \)</li>
+      </ul>
+    </div>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container">
+      <canvas id="g-potenze" width="560" height="400"></canvas>
+    </div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <span style="min-width:160px;">Esponente \(\alpha\) = <span id="alpha-val" style="color:var(--c-primary)">2.0</span></span> 
+        <input type="range" id="alpha-slider" min="-20" max="40" value="20">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="regole-derivazione" class="section">
+  <div class="text-pane">
+    <h2 id="regole-di-derivazione" class="spy-section">2. Regole di Derivazione</h2>
+    <p>Siano \(f\) e \(g\) funzioni derivabili in \(x=c\), e sia \(\beta \in \mathbb{R}\).</p>
+
+    <div class="sticky-note note-2">
+      Catena in azione:<br>
+      Se metti un moltiplicatore dentro l'argomento, la derivata espelle lo stesso fattore all'esterno!
+    </div>
+
+    <div class="block rule">
+      <div class="block-label">Linearità</div>
+      La derivata è un operatore lineare:
+      \[ (f \pm g)'(c) = f'(c) \pm g'(c) \]
+      \[ (\beta f)'(c) = \beta f'(c) \]
+    </div>
+
+    <div class="block rule">
+      <div class="block-label">Prodotto e Quoziente (Leibniz)</div>
+      \[ (fg)'(c) = f'(c)g(c) + f(c)g'(c) \]
+      Se \(g(c) \ne 0\):
+      \[ \left(\frac{f}{g}\right)'(c) = \frac{f'(c)g(c) - f(c)g'(c)}{(g(c))^2} \]
+    </div>
+
+    <div class="block thm">
+      <div class="block-label">Regola della Catena</div>
+      Sia \(f\) derivabile in \(c\) e \(g\) derivabile in \(f(c)\). Questa è la formula per le <strong>funzioni composte</strong>:
+      \[ (g \circ f)'(c) = g'(f(c)) \cdot f'(c) \]
+    </div>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container">
+      <canvas id="g-chain" width="560" height="400"></canvas>
+    </div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <span style="min-width:180px;">Parametro interno \(k\) = <span id="k-val" style="color:var(--c-warning)">1.0</span></span> 
+        <input type="range" id="k-slider" min="10" max="50" value="10">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="esercizi-derivate" class="section">
+  <div class="text-pane">
+    <h2 id="esercizi-sulle-derivate" class="spy-section">3. Esercizi sulle Derivate</h2>
+    <p>Applicazione diretta delle regole viste sopra (tipiche richieste in sede d'esame).</p>
+
+    <ul>
+      <li>\( f(x) = x^2 \sin x + \sqrt{x} \implies f'(x) = 2x \sin x + x^2 \cos x + \frac{1}{2\sqrt{x}} \)</li>
+      <li>\( f(x) = e^{\cos x} \implies f'(x) = -e^{\cos x} \sin x \)</li>
+      <li>\( f(x) = (x^3+2)^7 \implies f'(x) = 21x^2(x^3+2)^6 \)</li>
+      <li>\( f(x) = \log^2(\sin^3 x) \implies f'(x) = 6 \frac{\log(\sin^3 x)}{\tan x} \)</li>
+    </ul>
+
+    <div class="block def">
+      <div class="block-label">Esercizio Sfida (Quoziente)</div>
+      Calcolare la derivata e il dominio della seguente funzione razionale:
+      \[ f(x) = \frac{x+2}{2x-1} \]
+      <button class="btn-proof" onclick="openProofModal('derivata')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        Mostra Svolgimento Passo-Passo
+      </button>
+    </div>
+  </div>
+  <div class="visual-pane">
+    <div style="color: var(--text-muted); text-align: center; font-style: italic;">Clicca sul bottone a sinistra per aprire lo svolgimento interattivo a tutto schermo.</div>
+  </div>
+</section>
+
+<section id="primitive-notevoli" class="section">
+  <div class="text-pane">
+    <h2 id="primitive-notevoli" class="spy-section">4. Primitive Notevoli</h2>
+    <p>Se \(F'(x) = f(x)\), allora \(F\) è una primitiva di \(f\). Per il teorema di caratterizzazione, tutte le primitive differiscono per una costante additiva \(+ C\).</p>
+
+    <table>
+      <tr><th>Funzione \(f(x)\)</th><th>Primitiva \(F(x)\)</th></tr>
+      <tr><td>\( x^\alpha \quad (\alpha \ne -1) \)</td><td>\( \frac{x^{\alpha+1}}{\alpha+1} + C \)</td></tr>
+      <tr><td>\( \frac{1}{x} \)</td><td>\( \log|x| + C \)</td></tr>
+      <tr><td>\( \sin x \)</td><td>\( -\cos x + C \)</td></tr>
+      <tr><td>\( \cos x \)</td><td>\( \sin x + C \)</td></tr>
+      <tr><td>\( e^x \)</td><td>\( e^x + C \)</td></tr>
+      <tr><td>\( \frac{1}{\sqrt{1-x^2}} \)</td><td>\( \arcsin x + C \)</td></tr>
+      <tr><td>\( \frac{1}{1+x^2} \)</td><td>\( \arctan x + C \)</td></tr>
+    </table>
+
+    <p>Nota sull'uso del valore assoluto nel logaritmo: per \(x < 0\), la derivata di \(\log(-x)\) usando la regola della catena è \( \frac{1}{-x} \cdot (-1) = \frac{1}{x} \). In questo modo il dominio della primitiva coincide con i due rami disgiunti del dominio di \(1/x\).</p>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container">
+      <canvas id="g-log" width="560" height="400"></canvas>
+    </div>
+    <div style="margin-top:1rem; color:var(--text-muted); font-family:'JetBrains Mono',monospace; font-size:0.85rem;">Blu: 1/x &nbsp;|&nbsp; Verde: log|x|</div>
+  </div>
+</section>
+
+<section id="regole-primitive" class="section">
+  <div class="text-pane">
+    <h2 id="regole-per-le-primitive" class="spy-section">5. Regole per le Primitive</h2>
+    <p>L'integrazione è un'operazione lineare. Leggendo al contrario le regole di derivazione (in particolare la Regola della Catena) possiamo ricavare le formule per integrare istantaneamente le <strong>funzioni composte</strong>.</p>
+
+    <div class="sticky-note note-1">
+      Il trucco dell'occhio:<br>
+      Cerca sempre se accanto alla funzione c'è la sua derivata \(g'(x)\). Se c'è solo una costante di differenza, puoi moltiplicare e dividere liberamente!
+    </div>
+
+    <div class="block rule">
+      <div class="block-label">Strutture Composte Fondamentali</div>
+      <ul>
+        <li>\( \int g(x)^\alpha g'(x) \, dx = \frac{g(x)^{\alpha+1}}{\alpha+1} + C \)</li>
+        <li>\( \int e^{g(x)} g'(x) \, dx = e^{g(x)} + C \)</li>
+        <li>\( \int \cos(g(x)) g'(x) \, dx = \sin(g(x)) + C \)</li>
+        <li>\( \int \frac{g'(x)}{g(x)} \, dx = \log|g(x)| + C \)</li>
+        <li>\( \int \frac{g'(x)}{1 + g(x)^2} \, dx = \arctan(g(x)) + C \)</li>
+      </ul>
+    </div>
+  </div>
+  
+  <div class="visual-pane">
+    <div class="graph-container">
+      <canvas id="g-prim-chain" width="560" height="400"></canvas>
+    </div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <span style="min-width:180px;">Parametro \(k\) = <span id="pk-val" style="color:var(--c-primary)">1.0</span></span> 
+        <input type="range" id="pk-slider" min="10" max="50" value="10">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="esercizi-primitive" class="section">
+  <div class="text-pane">
+    <h2 id="esercizi-sulle-primitive" class="spy-section">6. Esercizi sulle Primitive</h2>
+    <p>Applicazione delle regole fondamentali per la ricerca di antiderivate.</p>
+
+    <ul>
+      <li>\( 2\cos x + \frac{1}{x^3} - \sqrt[3]{x} \implies 2\sin x - \frac{1}{2x^2} - \frac{3}{4}x^{4/3} + C \)</li>
+      <li>\( \frac{1}{3}\cos(4x) \implies \frac{1}{12}\sin(4x) + C \)</li>
+      <li>\( \sin(2x+1) \implies -\frac{1}{2}\cos(2x+1) + C \)</li>
+      <li>\( \sin(3x) + e^{5x+1} \implies -\frac{1}{3}\cos(3x) + \frac{1}{5}e^{5x+1} + C \)</li>
+    </ul>
+
+    <div class="block def">
+      <div class="block-label">Esercizio Sfida (Composta)</div>
+      Determinare le primitive di questa funzione utilizzando i trucchi algebrici:
+      \[ f(x) = \frac{1}{(3x+2)^5} \]
+      <button class="btn-proof" onclick="openProofModal('primitiva')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        Mostra Svolgimento Passo-Passo
+      </button>
+    </div>
+  </div>
+  <div class="visual-pane">
+    <div style="color: var(--text-muted); text-align: center; font-style: italic;">Clicca sul bottone a sinistra per aprire lo svolgimento interattivo.</div>
+  </div>
+</section>
+
+</main>
+
+<div id="proof-modal" class="proof-modal">
+  <div class="modal-content">
+    <div class="proof-header">
+      <h2 id="svolgimento" class="spy-section">7. Svolgimento</h2>
+      <button class="btn-close" onclick="closeProofModal()">✖ Chiudi Svolgimento</button>
+    </div>
+    <div class="proof-body">
+      <div class="proof-steps" id="proof-steps-container">
+        </div>
+      <div class="proof-visual">
+        <div class="graph-container" style="max-width: 800px; padding: 2rem;">
+          <canvas id="g-proof" width="700" height="450"></canvas>
+        </div>
+        <div id="proof-caption"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Processa il LaTeX principale al caricamento
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.MathJax) {
+    MathJax.typesetPromise().catch(err => console.log(err));
+  }
+});
+
+
+});
+
+window.addEventListener('scroll', () => {
+  // Clear the timeout throughout the scroll
+  clearTimeout(scrollTimeout);
+  
+  // Set a timeout to release the click-lock 100ms after scrolling completely stops
+  scrollTimeout = setTimeout(() => {
+    isClickScrolling = false;
+  }, 100);
+
+  // If we are currently scrolling via click, bypass the spy math
+  if (isClickScrolling) return;
+
+  // SPY MATH
+  let current = '';
+  // Find the section closest to the top third of the viewport
+  let minDistance = Infinity;
+  
+  sections.forEach(sec => {
+    const rect = sec.getBoundingClientRect();
+    // If the section is above the bottom of the viewport
+    if (rect.top <= window.innerHeight - 100) {
+      // Find distance from a "focal point" (e.g. 150px from top)
+      const distance = Math.abs(rect.top - 150);
+      if (distance < minDistance) {
+        minDistance = distance;
+        current = sec.getAttribute('id');
+      }
+    }
+  });
+
+  // Override: if user hits the absolute bottom of the page, forcefully select the last section
+  if ((window.innerHeight + Math.round(window.scrollY)) >= document.documentElement.scrollHeight - 10) {
+    if (sections.length > 0) {
+      current = sections[sections.length - 1].getAttribute('id');
+    }
+  }
+
+  // Override: if user hits absolute top, forcefully select the first section
+  if (window.scrollY <= 10 && sections.length > 0) {
+    current = sections[0].getAttribute('id');
+  }
+
+  if (current) {
+    navLinks.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href').includes(current)) {
+        link.classList.add('active');
+      }
+    });
+  }
+});
+
+});
+
+window.addEventListener('scroll', () => {
+  if (isClickScrolling) return;
+  
+  let current = '';
+  sections.forEach(sec => {
+    const rect = sec.getBoundingClientRect();
+    if (rect.top <= window.innerHeight / 2.5) { // trigger when section reaches top 40% of viewport
+      current = sec.getAttribute('id');
+    }
+  });
+  
+  // if scrolled to the absolute bottom, highlight the last element
+  if ((window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight - 10) {
+    if (sections.length > 0) {
+      current = sections[sections.length - 1].getAttribute('id');
+    }
+  }
+
+  if (current) {
+    navLinks.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href').includes(current)) {
+        link.classList.add('active');
+      }
+    });
+  }
+});
+  
+  // if scrolled to the absolute bottom, highlight the last element
+  if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 50) {
+    if (sections.length > 0) {
+      current = sections[sections.length - 1].getAttribute('id');
+    }
+  }
+
+  navLinks.forEach(link => {
+    link.classList.remove('active');
+    if (current && link.getAttribute('href').includes(current)) {
+      link.classList.add('active');
+    }
+  });
+});
+  navLinks.forEach(link => {
+    link.classList.remove('active');
+    if (current && link.getAttribute('href').includes(current)) link.classList.add('active');
+  });
+});
+  navLinks.forEach(link => {
+    link.classList.remove('active');
+    if (link.getAttribute('href').includes(current)) link.classList.add('active');
+  });
+});
+
+// ── ENGINE CANVAS (LIGHT THEME) ──
+const BG = '#ffffff', AXIS = '#94a3b8', GRID = '#f1f5f9', C_BLU = '#2563eb', C_GRN = '#059669', C_RED = '#dc2626', C_YLW = '#d97706', C_PUR = '#7c3aed';
+
+function setup(id, w, h) {
+  const c = document.getElementById(id); if(!c) return null;
+  const dpr = window.devicePixelRatio || 1;
+  c.width = w * dpr; c.height = h * dpr; 
+  c.style.width = '100%'; c.style.maxWidth = w + 'px'; c.style.height = 'auto';
+  const ctx = c.getContext('2d'); ctx.scale(dpr, dpr); return { ctx, w, h };
+}
+
+function clear(ctx, w, h) { ctx.fillStyle = BG; ctx.fillRect(0,0,w,h); }
+
+function drawAxes(ctx, ox, oy, w, h, xS, yS) {
+  ctx.strokeStyle = GRID; ctx.lineWidth = 1;
+  for(let x = ox % xS; x < w; x += xS) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+  for(let y = oy % yS; y < h; y += yS) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+  ctx.strokeStyle = AXIS; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0,oy); ctx.lineTo(w,oy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ox,0); ctx.lineTo(ox,h); ctx.stroke();
+}
+
+// Rimosso l'effetto Glow (shadowBlur) per il Light Theme
+function plot(ctx, fn, ox, oy, xS, yS, col, w, lw=3, step=0.5) {
+  ctx.strokeStyle = col; ctx.lineWidth = lw; 
+  ctx.beginPath(); let first = true;
+  for(let px=0; px<=w; px+=step) {
+    let x = (px-ox)/xS; let y = fn(x); 
+    if(!isFinite(y) || isNaN(y)){ first=true; continue; }
+    let py = oy - y*yS; if(Math.abs(py) > 5000) { first=true; continue; }
+    first ? ctx.moveTo(px,py) : ctx.lineTo(px,py); first = false;
+  }
+  ctx.stroke();
+}
+
+function dot(ctx, x, y, col) { 
+  ctx.fillStyle=col; 
+  ctx.beginPath(); ctx.arc(x,y,5,0,Math.PI*2); ctx.fill(); 
+}
+
+function hollowDot(ctx, x, y, col) {
+  ctx.fillStyle = BG;
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); 
+  ctx.arc(x,y,5,0,Math.PI*2); 
+  ctx.fill();
+  ctx.stroke();
+}
+
+// ── GRAFICI STATICI / INTERATTIVI ──
+
+// 1. Potenze (x^alpha e alpha x^(alpha-1))
+(function(){
+  const g=setup('g-potenze', 560, 400); if(!g)return;
+  const {ctx,w,h}=g, ox=50, oy=350, xS=100, yS=60;
+  function draw(alpha){
+    clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS); 
+    const f = x => x>0 ? Math.pow(x, alpha) : NaN;
+    const fp = x => x>0 ? alpha * Math.pow(x, alpha-1) : NaN;
+    plot(ctx, f, ox, oy, xS, yS, C_BLU, w, 3);
+    plot(ctx, fp, ox, oy, xS, yS, C_GRN, w, 2);
+    ctx.fillStyle = '#334155'; ctx.font = '16px Inter'; ctx.fillText('f(x) = x^' + alpha.toFixed(1), ox + 20, 30);
+    ctx.fillText('f\'(x) = ' + alpha.toFixed(1) + ' x^' + (alpha-1).toFixed(1), ox + 20, 60);
+  }
+  draw(2.0);
+  const sld = document.getElementById('alpha-slider'), val = document.getElementById('alpha-val');
+  if(sld) sld.oninput = () => { const a = sld.value/10; val.innerText = a.toFixed(1); draw(a); };
+})();
+
+// 2. Chain Rule Derivata
+(function(){
+  const g=setup('g-chain', 560, 400); if(!g)return;
+  const {ctx,w,h}=g, ox=280, oy=200, xS=60, yS=30;
+  function draw(k){
+    clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS); 
+    const f = x => Math.sin(k * x);
+    const fp = x => k * Math.cos(k * x);
+    plot(ctx, f, ox, oy, xS, yS, C_BLU, w, 2, 0.2); 
+    plot(ctx, fp, ox, oy, xS, yS, C_YLW, w, 3, 0.2); 
+    ctx.fillStyle = '#334155'; ctx.font = '14px Inter'; ctx.fillText('f(x) = sin(' + k.toFixed(1) + 'x)', 20, 30);
+    ctx.fillText('f\'(x) = ' + k.toFixed(1) + ' cos(' + k.toFixed(1) + 'x)', 20, 50);
+  }
+  draw(1.0);
+  const sld = document.getElementById('k-slider'), val = document.getElementById('k-val');
+  if(sld) sld.oninput = () => { const k = sld.value/10; val.innerText = k.toFixed(1); draw(k); };
+})();
+
+// 4. Logaritmo e 1/x
+(function(){
+  const g=setup('g-log', 560, 400); if(!g)return;
+  const {ctx,w,h}=g, ox=280, oy=200, xS=50, yS=50;
+  clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS); 
+  const f = x => Math.abs(x)>0.01 ? 1/x : NaN;
+  const F = x => Math.abs(x)>0.01 ? Math.log(Math.abs(x)) : NaN;
+  plot(ctx, F, ox, oy, xS, yS, C_GRN, w, 3);
+  plot(ctx, f, ox, oy, xS, yS, C_BLU, w, 2);
+})();
+
+// 5. Chain Rule Primitive
+(function(){
+  const g=setup('g-prim-chain', 560, 400); if(!g)return;
+  const {ctx,w,h}=g, ox=280, oy=200, xS=60, yS=100;
+  function draw(k){
+    clear(ctx,w,h); drawAxes(ctx,ox,oy,w,h,xS,yS); 
+    const f = x => Math.cos(k * x);
+    const F = x => (1/k) * Math.sin(k * x);
+    plot(ctx, f, ox, oy, xS, yS, C_RED, w, 2, 0.2);
+    plot(ctx, F, ox, oy, xS, yS, C_BLU, w, 3, 0.2); 
+    ctx.fillStyle = '#334155'; ctx.font = '14px Inter'; ctx.fillText('f(x) = cos(' + k.toFixed(1) + 'x)', 20, 30);
+    ctx.fillText('F(x) = ' + (1/k).toFixed(2) + ' sin(' + k.toFixed(1) + 'x)', 20, 50);
+  }
+  draw(1.0);
+  const sld = document.getElementById('pk-slider'), val = document.getElementById('pk-val');
+  if(sld) sld.oninput = () => { const k = sld.value/10; val.innerText = k.toFixed(1); draw(k); };
+})();
+
+
+// ══════════════════════════════════════════
+// MODALI E DIMOSTRAZIONI (DATA E LOGICA)
+// ══════════════════════════════════════════
+
+const dataDerivata = {
+  title: "Derivata di un Quoziente",
+  steps: [
+    {
+      title: "Step 1: Dominio e Struttura",
+      text: "La funzione è \\[ f(x) = \\frac{x+2}{2x-1} \\] Identifichiamo il dominio ponendo il denominatore diverso da zero: \\( 2x - 1 \\ne 0 \\implies x \\ne \\frac{1}{2} \\).<br><br>Il Dominio è \\( \\mathbb{R} \\setminus \\{\\frac{1}{2}\\} \\).<br><br>La funzione è del tipo \\( \\frac{g(x)}{h(x)} \\), quindi applicheremo la <strong>Regola di Leibniz per il quoziente</strong>.",
+      caption: "Grafico di f(x). Nota l'asintoto verticale in x = 0.5",
+      draw: (ctx, w, h, ox, oy, xS, yS) => {
+        const f = x => Math.abs(x-0.5)>0.05 ? (x+2)/(2*x-1) : NaN;
+        plot(ctx, f, ox, oy, xS, yS, C_BLU, w, 3);
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.5)'; ctx.lineWidth = 1; ctx.setLineDash([5,5]);
+        ctx.beginPath(); ctx.moveTo(ox+0.5*xS, 0); ctx.lineTo(ox+0.5*xS, h); ctx.stroke(); ctx.setLineDash([]);
+      }
+    },
+    {
+      title: "Step 2: Derivate di Numeratore e Denominatore",
+      text: "Prepariamo i \"pezzi\" che ci serviranno per la formula:<br><br> Numeratore: \\( g(x) = x + 2 \\implies g'(x) = 1 \\)<br> Denominatore: \\( h(x) = 2x - 1 \\implies h'(x) = 2 \\)",
+      caption: "Le derivate dei singoli blocchi sono costanti (essendo rette).",
+      draw: (ctx, w, h, ox, oy, xS, yS) => {
+        plot(ctx, x => x+2, ox, oy, xS, yS, C_PUR, w, 2); // num
+        plot(ctx, x => 2*x-1, ox, oy, xS, yS, C_YLW, w, 2); // den
+        ctx.fillStyle = '#334155'; ctx.font = '16px Inter'; ctx.fillText('Num: y = x+2', ox-100, oy-3*yS);
+        ctx.fillText('Den: y = 2x-1', ox+xS, oy-2*yS);
+      }
+    },
+    {
+      title: "Step 3: Applicare Leibniz",
+      text: "La regola del quoziente afferma che: \\[ \\left(\\frac{g}{h}\\right)' = \\frac{g' \\cdot h - g \\cdot h'}{h^2} \\] Sostituendo i nostri pezzi: \\[ f'(x) = \\frac{1 \\cdot (2x - 1) - (x + 2) \\cdot 2}{(2x - 1)^2} \\]",
+      caption: "Iniziamo ad assemblare f'(x) (Linea Verde). Notare come la derivata non esista in x = 0.5.",
+      draw: (ctx, w, h, ox, oy, xS, yS) => {
+        const fp = x => Math.abs(x-0.5)>0.05 ? -5 / Math.pow(2*x-1, 2) : NaN;
+        plot(ctx, fp, ox, oy, xS, yS, C_GRN, w, 3);
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.5)'; ctx.setLineDash([5,5]);
+        ctx.beginPath(); ctx.moveTo(ox+0.5*xS, 0); ctx.lineTo(ox+0.5*xS, h); ctx.stroke(); ctx.setLineDash([]);
+      }
+    },
+    {
+      title: "Step 4: Espansione Numeratore",
+      text: "Sviluppiamo i calcoli al numeratore prestando attenzione ai segni: \\[ f'(x) = \\frac{2x - 1 - (2x + 4)}{(2x - 1)^2} \\] \\[ = \\frac{2x - 1 - 2x - 4}{(2x - 1)^2} \\]",
+      caption: "La derivata f'(x) è sempre negativa! (Significa che f(x) è strettamente decrescente nei suoi due rami).",
+      draw: (ctx, w, h, ox, oy, xS, yS) => {
+        const f = x => Math.abs(x-0.5)>0.05 ? (x+2)/(2*x-1) : NaN;
+        const fp = x => Math.abs(x-0.5)>0.05 ? -5 / Math.pow(2*x-1, 2) : NaN;
+        plot(ctx, f, ox, oy, xS, yS, 'rgba(37, 99, 235, 0.2)', w, 2); 
+        plot(ctx, fp, ox, oy, xS, yS, C_GRN, w, 3); 
+        
+        ctx.fillStyle = '#334155'; ctx.font = '16px Inter'; ctx.fillText("f'(x) sempre < 0", ox+xS, oy+3*yS);
+      }
+    },
+    {
+      title: "Step 5: Risultato Finale",
+      text: "Semplificando i termini \\(2x - 2x\\), otteniamo il risultato finale: \\[ f'(x) = -\\frac{5}{(2x - 1)^2} \\] Il dominio della derivata è identico al dominio della funzione: \\( \\mathbb{R} \\setminus \\{\\frac{1}{2}\\} \\).",
+      caption: "Risultato esatto raggiunto.",
+      draw: (ctx, w, h, ox, oy, xS, yS) => {
+        const fp = x => Math.abs(x-0.5)>0.05 ? -5 / Math.pow(2*x-1, 2) : NaN;
+        plot(ctx, fp, ox, oy, xS, yS, C_GRN, w, 4);
+      }
+    }
+  ],
+  ox: 280, oy: 200, xS: 60, yS: 40
+};
+
+const dataPrimitiva = {
+  title: "Integrazione Funzione Composta",
+  steps: [
+    {
+      title: "Step 1: Analisi della Struttura",
+      text: "Vogliamo trovare la primitiva di: \\[ f(x) = \\frac{1}{(3x+2)^5} \\] Prima regola d'oro: trasformiamo le frazioni in potenze negative per applicare la regola \\(x^\\alpha\\): \\[ f(x) = (3x+2)^{-5} \\]",
+      caption: "La funzione originale decade molto rapidamente.",
+      draw: (ctx, w, h, ox, oy, xS, yS) => {
+        const f = x => Math.abs(x - (-2/3))>0.05 ? Math.pow(3*x+2, -5) : NaN;
+        plot(ctx, f, ox, oy, xS, yS, C_BLU, w, 3);
+      }
+    },
+    {
+      title: "Step 2: Identificare la Regola",
+      text: "Riconosciamo la struttura di funzione composta elevata a potenza: \\( g(x)^\\alpha \\). <br><br>Nel nostro caso: \\( g(x) = 3x+2 \\) e \\( \\alpha = -5 \\). <br><br>Per usare la regola d'integrazione \\( \\int g(x)^\\alpha g'(x) dx \\), ci <strong>serve la derivata interna \\(g'(x)\\)</strong> moltiplicata fuori. <br>Calcoliamola: \\( g'(x) = 3 \\).",
+      caption: "Ci manca un fattore 3 per poter integrare direttamente.",
+      draw: (ctx, w, h, ox, oy, xS, yS) => {
+        const f = x => Math.abs(x - (-2/3))>0.05 ? Math.pow(3*x+2, -5) : NaN;
+        plot(ctx, f, ox, oy, xS, yS, 'rgba(37, 99, 235, 0.3)', w, 3);
+      }
+    },
+    {
+      title: "Step 3: Moltiplica e Dividi (Trucco algebrico)",
+      text: "Poiché il \\(3\\) ci serve dentro l'integrale, moltiplichiamo e dividiamo l'intera espressione per 3. Questo equivale a moltiplicare per 1, senza alterare il valore: \\[ f(x) = \\frac{1}{3} \\cdot \\left[ (3x+2)^{-5} \\cdot 3 \\right] \\] Ora la parentesi quadra è esattamente nella forma \\( g(x)^\\alpha \\cdot g'(x) \\)!",
+      caption: "Il fattore 1/3 rimarrà fuori come costante spettatrice.",
+      draw: (ctx, w, h, ox, oy, xS, yS) => {
+        const f = x => Math.abs(x - (-2/3))>0.05 ? Math.pow(3*x+2, -5) : NaN;
+        plot(ctx, f, ox, oy, xS, yS, 'rgba(37, 99, 235, 0.3)', w, 3);
+      }
+    },
+    {
+      title: "Step 4: Applicare l'Integrazione",
+      text: "Integriamo la parentesi quadra usando la regola della potenza, aumentando l'esponente di 1 e dividendo per il nuovo esponente: \\( \\alpha + 1 = -5 + 1 = -4 \\). \\[ F(x) = \\frac{1}{3} \\cdot \\frac{(3x+2)^{-4}}{-4} + C \\]",
+      caption: "La Primitiva F(x) prende forma (in Verde).",
+      draw: (ctx, w, h, ox, oy, xS, yS) => {
+        const F = x => Math.abs(x - (-2/3))>0.05 ? (-1/12) * Math.pow(3*x+2, -4) : NaN;
+        plot(ctx, F, ox, oy, xS, yS, C_GRN, w, 3);
+      }
+    },
+    {
+      title: "Step 5: Riordino Finale",
+      text: "Moltiplichiamo le costanti (\\(3 \\cdot -4 = -12\\)) e riportiamo la potenza negativa al denominatore per eleganza: \\[ F(x) = -\\frac{1}{12(3x+2)^4} + C \\] Ecco trovate tutte le infinite primitive!",
+      caption: "F(x) è calcolata. (Il grafico mostra la primitiva con C = 0).",
+      draw: (ctx, w, h, ox, oy, xS, yS) => {
+        const F = x => Math.abs(x - (-2/3))>0.05 ? (-1/12) * Math.pow(3*x+2, -4) : NaN;
+        plot(ctx, F, ox, oy, xS, yS, C_GRN, w, 4);
+      }
+    }
+  ],
+  ox: 300, oy: 200, xS: 60, yS: 500 // yS elevato perché i valori decadono in fretta
+};
+
+
+let currentProofData = null;
+let currentProofStep = 0;
+
+function openProofModal(type) {
+  currentProofData = type === 'derivata' ? dataDerivata : dataPrimitiva;
+  
+  const modal = document.getElementById('proof-modal');
+  document.getElementById('modal-title').innerText = currentProofData.title;
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  
+  const container = document.getElementById('proof-steps-container');
+  container.innerHTML = currentProofData.steps.map((step, idx) => `
+    <div class="step-card ${idx === 0 ? 'active' : ''}" onclick="setProofStep(${idx})" id="p-step-${idx}">
+      <h4>${step.title}</h4>
+      <div class="step-text">${step.text}</div>
+    </div>
+  `).join('');
+  
+  if (window.MathJax) {
+    MathJax.typesetPromise([container]).then(() => {
+      setTimeout(() => setProofStep(0), 50);
+    }).catch(err => console.log(err));
+  } else {
+    setTimeout(() => setProofStep(0), 50);
+  }
+}
+
+function closeProofModal() {
+  document.getElementById('proof-modal').classList.remove('open');
+  document.body.style.overflow = 'auto';
+}
+
+function setProofStep(idx) {
+  currentProofStep = idx;
+  
+  document.querySelectorAll('.step-card').forEach((card, i) => {
+    card.classList.toggle('active', i === idx);
+    if(i === idx) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  
+  const captionEl = document.getElementById('proof-caption');
+  if(captionEl) {
+    captionEl.innerHTML = currentProofData.steps[idx].caption;
+    if (window.MathJax) MathJax.typesetPromise([captionEl]).catch(()=>{});
+  }
+  
+  const g = setup('g-proof', 700, 450); 
+  if(!g) return;
+  const {ctx, w, h} = g;
+  
+  const {ox, oy, xS, yS} = currentProofData;
+  
+  clear(ctx, w, h);
+  drawAxes(ctx, ox, oy, w, h, xS, yS);
+  currentProofData.steps[idx].draw(ctx, w, h, ox, oy, xS, yS);
+}
+
+// ── TOGGLE DARK MODE (Solo Icona) ──
+const themeBtn = document.getElementById('theme-toggle');
+if (themeBtn) {
+  themeBtn.addEventListener('click', () => {
+    document.body.classList.toggle('dark-theme');
+    if (document.body.classList.contains('dark-theme')) {
+      themeBtn.innerHTML = '☀️'; // Icona per tornare al chiaro
+    } else {
+      themeBtn.innerHTML = '🌙'; // Icona per passare allo scuro
+    }
+  });
+}
+
+</script>
+
+<script>
+  (function() {
+    
+// ── SCROLL SPY ──
+(function() {
+  const spySections = document.querySelectorAll('.spy-section');
+  const navLinks = document.querySelectorAll('.nav-node');
+  let clickLock = false;
+  let lockTimer;
+
+  // When a nav link is clicked, immediately highlight it and lock the spy
+  navLinks.forEach(link => {
+    link.addEventListener('click', function(e) {
+      clickLock = true;
+      navLinks.forEach(l => l.classList.remove('active'));
+      this.classList.add('active');
+      clearTimeout(lockTimer);
+      lockTimer = setTimeout(() => { clickLock = false; }, 1200);
+    });
+  });
+
+  // On scroll, detect which section is in view (unless click-locked)
+  window.addEventListener('scroll', () => {
+    if (clickLock) return;
+
+    let current = '';
+    spySections.forEach(sec => {
+      const rect = sec.getBoundingClientRect();
+      if (rect.top <= window.innerHeight / 2.5) {
+        current = sec.getAttribute('id');
+      }
+    });
+
+    // Bottom of page override
+    if ((window.innerHeight + Math.round(window.scrollY)) >= document.documentElement.scrollHeight - 10) {
+      if (spySections.length > 0) {
+        current = spySections[spySections.length - 1].getAttribute('id');
+      }
+    }
+    // Top of page override
+    if (window.scrollY <= 10 && spySections.length > 0) {
+      current = spySections[0].getAttribute('id');
+    }
+
+    if (current) {
+      navLinks.forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('href') === '#' + current) {
+          link.classList.add('active');
+        }
+      });
+    }
+  });
+})();
+
+// Check if the button already exists
+    if (!document.getElementById('back-to-hub-btn')) {
+      const btn = document.createElement('a');
+      btn.id = 'back-to-hub-btn';
+      btn.href = 'index.html';
+      btn.innerHTML = '🏠 Torna all\'Hub';
+      btn.style.position = 'fixed';
+      btn.style.bottom = '20px';
+      btn.style.right = '20px';
+      btn.style.backgroundColor = '#8b5cf6'; // Purple primary
+      btn.style.color = '#ffffff';
+      btn.style.padding = '12px 20px';
+      btn.style.borderRadius = '50px';
+      btn.style.textDecoration = 'none';
+      btn.style.fontFamily = 'Inter, sans-serif';
+      btn.style.fontWeight = '600';
+      btn.style.fontSize = '14px';
+      btn.style.boxShadow = '0 4px 15px rgba(139, 92, 246, 0.4)';
+      btn.style.zIndex = '999999';
+      btn.style.transition = 'all 0.3s ease';
+      
+      btn.onmouseenter = function() {
+        btn.style.transform = 'translateY(-3px)';
+        btn.style.boxShadow = '0 8px 25px rgba(139, 92, 246, 0.6)';
+      };
+      btn.onmouseleave = function() {
+        btn.style.transform = 'translateY(0)';
+        btn.style.boxShadow = '0 4px 15px rgba(139, 92, 246, 0.4)';
+      };
+      
+      document.body.appendChild(btn);
+    }
+  })();
+</script>
+</body>
+
+</html>
